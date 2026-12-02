@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../core/extensions/string_extensions.dart';
 import '../../../data/models/db_table.dart';
 import '../../../data/services/sqlite_service.dart';

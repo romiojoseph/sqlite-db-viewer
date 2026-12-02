@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 
 enum AppButtonVariant { primary, secondary, outline, ghost, text, danger }
 
-enum AppButtonSize { small, medium, large }
+enum AppButtonSize { xsmall, small, medium, large }
 
 class AppButton extends StatefulWidget {
   final String? label;
@@ -50,9 +50,6 @@ class AppButton extends StatefulWidget {
 class _AppButtonState extends State<AppButton> {
   bool _isHovered = false;
   bool _isFocused = false;
-  Color? _previousBackground;
-  Color? _previousBorder;
-  Color? _previousForeground;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +65,12 @@ class _AppButtonState extends State<AppButton> {
         : FontWeight.w600;
 
     switch (widget.size) {
+      case AppButtonSize.xsmall:
+        height = 22.0;
+        padding = const EdgeInsets.symmetric(horizontal: AppSpacing.xs);
+        textStyle = AppTypography.tagline.copyWith(fontWeight: fontWeight);
+        iconSize = 12.0;
+        break;
       case AppButtonSize.small:
         height = 32.0;
         padding = const EdgeInsets.symmetric(horizontal: AppSpacing.sm);
@@ -131,10 +134,10 @@ class _AppButtonState extends State<AppButton> {
           borderSide = const BorderSide(color: AppColors.neutral3, width: 1);
         } else if (_isHovered) {
           foregroundColor = AppColors.neutral11;
-          borderSide = const BorderSide(color: AppColors.neutral6, width: 1);
+          borderSide = const BorderSide(color: AppColors.neutral5, width: 1);
         } else {
           foregroundColor = AppColors.neutral8;
-          borderSide = const BorderSide(color: AppColors.neutral5, width: 1);
+          borderSide = const BorderSide(color: AppColors.neutral4, width: 1);
         }
         break;
 
@@ -201,6 +204,9 @@ class _AppButtonState extends State<AppButton> {
 
     final BorderRadius borderRadius;
     switch (widget.size) {
+      case AppButtonSize.xsmall:
+        borderRadius = const BorderRadius.all(Radius.circular(12));
+        break;
       case AppButtonSize.small:
         borderRadius = const BorderRadius.all(Radius.circular(16));
         break;
@@ -228,65 +234,35 @@ class _AppButtonState extends State<AppButton> {
         constraints: BoxConstraints(
           minWidth: widget.label == null ? height : 0,
         ),
-        child: TweenAnimationBuilder<Color?>(
-          duration: const Duration(milliseconds: 150),
-          tween: ColorTween(begin: _previousBackground, end: backgroundColor),
-          onEnd: () => setState(() => _previousBackground = backgroundColor),
-          builder: (context, animatedBackground, child) {
-            return TweenAnimationBuilder<Color?>(
-              duration: const Duration(milliseconds: 150),
-              tween: ColorTween(begin: _previousBorder, end: borderColor),
-              onEnd: () => setState(() => _previousBorder = borderColor),
-              builder: (context, animatedBorder, child) {
-                return Material(
-                  color: animatedBackground ?? backgroundColor,
-                  shape: ContinuousRectangleBorder(
-                    borderRadius: borderRadius,
-                    side: borderWidth > 0
-                        ? BorderSide(
-                            color: animatedBorder ?? borderColor,
-                            width: borderWidth,
-                          )
-                        : BorderSide.none,
-                  ),
-                  clipBehavior: Clip.none,
-                  child: InkWell(
-                    customBorder: ContinuousRectangleBorder(
-                      borderRadius: borderRadius,
-                    ),
-                    onTap: isDisabled ? null : widget.onPressed,
-                    mouseCursor: isDisabled
-                        ? SystemMouseCursors.forbidden
-                        : SystemMouseCursors.click,
-                    hoverColor: Colors.transparent,
-                    focusColor: Colors.transparent,
-                    splashColor: AppColors.neutral12.withValues(alpha: 0.08),
-                    highlightColor: AppColors.neutral12.withValues(alpha: 0.04),
-                    child: Padding(
-                      padding: widget.label == null ? EdgeInsets.zero : padding,
-                      child: Center(
-                        widthFactor: widget.fullWidth ? double.infinity : 1.0,
-                        child: TweenAnimationBuilder<Color?>(
-                          duration: const Duration(milliseconds: 150),
-                          tween: ColorTween(
-                            begin: _previousForeground,
-                            end: foregroundColor,
-                          ),
-                          onEnd: () => setState(
-                            () => _previousForeground = foregroundColor,
-                          ),
-                          builder: (context, animatedColor, child) {
-                            final color = animatedColor ?? foregroundColor;
-                            return _buildContent(iconSize, textStyle, color);
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            );
-          },
+        child: Material(
+          color: backgroundColor,
+          shape: ContinuousRectangleBorder(
+            borderRadius: borderRadius,
+            side: borderWidth > 0
+                ? BorderSide(color: borderColor, width: borderWidth)
+                : BorderSide.none,
+          ),
+          clipBehavior: Clip.none,
+          child: InkWell(
+            customBorder: ContinuousRectangleBorder(
+              borderRadius: borderRadius,
+            ),
+            onTap: isDisabled ? null : widget.onPressed,
+            mouseCursor: isDisabled
+                ? SystemMouseCursors.forbidden
+                : SystemMouseCursors.click,
+            hoverColor: Colors.transparent,
+            focusColor: Colors.transparent,
+            splashColor: AppColors.neutral12.withValues(alpha: 0.08),
+            highlightColor: AppColors.neutral12.withValues(alpha: 0.04),
+            child: Padding(
+              padding: widget.label == null ? EdgeInsets.zero : padding,
+              child: Center(
+                widthFactor: widget.fullWidth ? double.infinity : 1.0,
+                child: _buildContent(iconSize, textStyle, foregroundColor),
+              ),
+            ),
+          ),
         ),
       ),
     );

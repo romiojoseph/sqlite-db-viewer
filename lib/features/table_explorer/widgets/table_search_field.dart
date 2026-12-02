@@ -1,5 +1,5 @@
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../theme/app_colors.dart';
@@ -21,8 +21,8 @@ class TableSearchField extends StatelessWidget {
     return AppTextField(
       controller: controller,
       hintText: 'Filter tables & objects...',
-      customPrefixIcon: const AppSvgIcon(
-        AppIcons.magnifyingGlass,
+      customPrefixIcon: const PhosphorIcon(
+        PhosphorIconsDuotone.magnifyingGlass,
         size: 14,
         color: AppColors.neutral9,
       ),
@@ -34,8 +34,8 @@ class TableSearchField extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               child: const Padding(
                 padding: AppSpacing.paddingXxs,
-                child: AppSvgIcon(
-                  AppIcons.x,
+                child: PhosphorIcon(
+                  PhosphorIconsBold.x,
                   size: 14,
                   color: AppColors.neutral9,
                 ),

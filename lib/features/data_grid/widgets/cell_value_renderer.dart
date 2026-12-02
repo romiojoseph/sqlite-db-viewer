@@ -1,9 +1,8 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/extensions/string_extensions.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
 import 'blob_cell_preview.dart';
@@ -70,15 +69,13 @@ class _CellValueRendererState extends State<CellValueRenderer> {
     }
 
     final str = widget.value.toString();
-    final isLong =
-        str.length > AppConstants.maxTextCellPreviewLength ||
-        str.contains('\n');
+    final maxLen = AppConstants.maxTextCellPreviewLength;
 
-    final preview = isLong
-        ? str
-            .replaceAll('\n', ' ')
-            .truncate(AppConstants.maxTextCellPreviewLength)
-        : str;
+    // Truncate before replacing newlines: replacing over a multi-megabyte
+    // string allocates a full copy that is immediately thrown away.
+    final preview = str.length > maxLen
+        ? '${str.substring(0, maxLen)}...'.replaceAll('\n', ' ')
+        : (str.contains('\n') ? str.replaceAll('\n', ' ') : str);
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -113,8 +110,8 @@ class _CellValueRendererState extends State<CellValueRenderer> {
                     color: AppColors.neutral3,
                     borderRadius: BorderRadius.circular(3.0),
                   ),
-                  child: const AppSvgIcon(
-                    AppIcons.arrowSquareOut,
+                  child: const PhosphorIcon(
+                    PhosphorIconsDuotone.arrowSquareOut,
                     size: 12,
                     color: AppColors.neutral9,
                   ),

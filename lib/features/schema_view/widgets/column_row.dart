@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_column.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -43,8 +43,8 @@ class ColumnRow extends StatelessWidget {
             child: column.isPrimaryKey
                 ? const Tooltip(
                     message: 'Primary Key',
-                    child: AppSvgIcon(
-                      AppIcons.key,
+                    child: PhosphorIcon(
+                      PhosphorIconsDuotone.key,
                       size: 16,
                       color: AppColors.neutral8,
                     ),

@@ -1,6 +1,6 @@
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/utils/sql_readonly_guard.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
@@ -109,8 +109,8 @@ class _QueryInputBoxState extends State<QueryInputBox> {
                 ],
                 AppButton(
                   label: 'Run Query',
-                  customIcon: const AppSvgIcon(
-                    AppIcons.play,
+                  customIcon: const PhosphorIcon(
+                    PhosphorIconsFill.play,
                     size: 13,
                     color: AppColors.neutral12,
                   ),

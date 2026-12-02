@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/extensions/string_extensions.dart';
 import '../../../data/models/db_table.dart';
 import '../../../data/models/db_trigger.dart';
 import '../../../data/services/schema_export_service.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_dialog.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -143,14 +143,14 @@ class _DatabaseSchemaDialogState extends State<DatabaseSchemaDialog> {
       footerActions: [
         AppButton(
           label: 'Copy SQL',
-          customIcon: const AppSvgIcon(AppIcons.copy, size: 14),
+          customIcon: const PhosphorIcon(PhosphorIconsDuotone.copy, size: 14),
           variant: AppButtonVariant.outline,
           size: AppButtonSize.small,
           onPressed: _copyToClipboard,
         ),
         AppButton(
           label: 'Save .sql File',
-          customIcon: const AppSvgIcon(AppIcons.export, size: 14),
+          customIcon: const PhosphorIcon(PhosphorIconsDuotone.export, size: 14),
           variant: AppButtonVariant.outline,
           size: AppButtonSize.small,
           onPressed: _exportSqlFile,

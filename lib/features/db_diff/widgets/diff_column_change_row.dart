@@ -1,7 +1,7 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/utils/byte_formatter.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -56,8 +56,8 @@ class DiffColumnChangeRow extends StatelessWidget {
           Expanded(
             child: Row(
               children: [
-                const AppSvgIcon(
-                  AppIcons.minus,
+                const PhosphorIcon(
+                  PhosphorIconsBold.minus,
                   size: 9,
                   color: AppColors.error,
                 ),
@@ -83,8 +83,8 @@ class DiffColumnChangeRow extends StatelessWidget {
           ),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            child: AppSvgIcon(
-              AppIcons.caretRight,
+            child: PhosphorIcon(
+              PhosphorIconsBold.caretRight,
               size: 12,
               color: AppColors.neutral6,
             ),
@@ -92,8 +92,8 @@ class DiffColumnChangeRow extends StatelessWidget {
           Expanded(
             child: Row(
               children: [
-                const AppSvgIcon(
-                  AppIcons.plus,
+                const PhosphorIcon(
+                  PhosphorIconsBold.plus,
                   size: 9,
                   color: AppColors.success,
                 ),

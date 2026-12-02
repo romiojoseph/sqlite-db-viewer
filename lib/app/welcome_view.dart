@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../features/file_open/widgets/drag_drop_zone.dart';
 import '../features/file_open/widgets/recent_files_list.dart';
 import '../shared/widgets/app_button.dart';
-import '../shared/widgets/app_svg_icon.dart';
 import '../shared/widgets/window_title_bar.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -55,9 +55,9 @@ class _WelcomeViewState extends State<WelcomeView> {
     return false;
   }
 
-  void _closeWindow() async {
+  void _closeWindow() {
     try {
-      await windowManager.close();
+      WindowManager.instance.getCurrent()?.close();
     } catch (_) {}
   }
 
@@ -91,8 +91,8 @@ class _WelcomeViewState extends State<WelcomeView> {
                             Expanded(
                               child: AppButton(
                                 label: 'New Database',
-                                customIcon: const AppSvgIcon(
-                                  AppIcons.plusCircle,
+                                customIcon: const PhosphorIcon(
+                                  PhosphorIconsDuotone.plusCircle,
                                   size: 16,
                                 ),
                                 variant: AppButtonVariant.outline,
@@ -104,8 +104,8 @@ class _WelcomeViewState extends State<WelcomeView> {
                             Expanded(
                               child: AppButton(
                                 label: 'Diff / Compare',
-                                customIcon: const AppSvgIcon(
-                                  AppIcons.treeStructure,
+                                customIcon: const PhosphorIcon(
+                                  PhosphorIconsDuotone.treeStructure,
                                   size: 16,
                                 ),
                                 variant: AppButtonVariant.outline,

@@ -1,8 +1,8 @@
-import 'app_svg_icon.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
@@ -60,13 +60,14 @@ class WindowTitleBar extends StatelessWidget {
                 ? DragToMoveArea(
                     child: GestureDetector(
                       behavior: HitTestBehavior.translucent,
-                      onDoubleTap: () async {
+                      onDoubleTap: () {
                         try {
-                          final isMax = await windowManager.isMaximized();
-                          if (isMax) {
-                            await windowManager.unmaximize();
+                          final window = WindowManager.instance.getCurrent();
+                          if (window == null) return;
+                          if (window.isMaximized) {
+                            window.unmaximize();
                           } else {
-                            await windowManager.maximize();
+                            window.maximize();
                           }
                         } catch (_) {}
                       },
@@ -110,103 +111,103 @@ class WindowCaptionButtons extends StatefulWidget {
   State<WindowCaptionButtons> createState() => _WindowCaptionButtonsState();
 }
 
-class _WindowCaptionButtonsState extends State<WindowCaptionButtons>
-    with WindowListener {
+class _WindowCaptionButtonsState extends State<WindowCaptionButtons> {
   bool _isMaximized = false;
+  late final ListenerId _listenerId;
 
   @override
   void initState() {
     super.initState();
-    windowManager.addListener(this);
+    _listenerId = WindowManager.instance.addListener((event) {
+      if (event is WindowMaximizedEvent) {
+        if (mounted) setState(() => _isMaximized = true);
+      } else if (event is WindowResizedEvent) {
+        _checkMaximizedState();
+      }
+    });
     _checkMaximizedState();
   }
 
   @override
   void dispose() {
-    windowManager.removeListener(this);
+    WindowManager.instance.removeListener(_listenerId);
     super.dispose();
   }
 
-  void _checkMaximizedState() async {
+  void _checkMaximizedState() {
     try {
-      final isMax = await windowManager.isMaximized();
-      if (mounted) {
-        setState(() {
-          _isMaximized = isMax;
-        });
+      final isMax = WindowManager.instance.getCurrent()?.isMaximized ?? false;
+      // Resize events fire many times per second; only rebuild on a real change.
+      if (mounted && isMax != _isMaximized) {
+        setState(() => _isMaximized = isMax);
       }
     } catch (_) {}
   }
 
   @override
-  void onWindowMaximize() {
-    if (mounted) setState(() => _isMaximized = true);
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    if (mounted) setState(() => _isMaximized = false);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _WindowCaptionButton(
-          svgIcon: AppIcons.minus,
-          iconSize: 12,
-          tooltip: 'Minimize',
-          onTap: () async {
-            try {
-              await windowManager.minimize();
-            } catch (_) {}
-          },
-        ),
-        _WindowCaptionButton(
-          svgIcon: _isMaximized ? AppIcons.cards : AppIcons.squareBold,
-          iconSize: 12,
-          tooltip: _isMaximized ? 'Restore' : 'Maximize',
-          onTap: () async {
-            try {
-              if (_isMaximized) {
-                await windowManager.unmaximize();
-              } else {
-                await windowManager.maximize();
-              }
-            } catch (_) {}
-          },
-        ),
-        _WindowCaptionButton(
-          svgIcon: AppIcons.x,
-          iconSize: 12,
-          tooltip: 'Close',
-          isClose: true,
-          onTap: () async {
-            try {
-              await windowManager.close();
-            } catch (_) {}
-          },
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _WindowCaptionButton(
+            svgIcon: PhosphorIconsBold.minus,
+            color: const Color(0xFFFEBC2E),
+            tooltip: 'Minimize',
+            onTap: () {
+              try {
+                WindowManager.instance.getCurrent()?.minimize();
+              } catch (_) {}
+            },
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          _WindowCaptionButton(
+            svgIcon: _isMaximized
+                ? PhosphorIconsBold.arrowsInSimple
+                : PhosphorIconsBold.arrowsOutSimple,
+            color: const Color(0xFF28C840),
+            tooltip: _isMaximized ? 'Restore' : 'Maximize',
+            onTap: () {
+              try {
+                final window = WindowManager.instance.getCurrent();
+                if (window == null) return;
+                if (_isMaximized) {
+                  window.unmaximize();
+                } else {
+                  window.maximize();
+                }
+              } catch (_) {}
+            },
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          _WindowCaptionButton(
+            svgIcon: PhosphorIconsBold.x,
+            color: const Color(0xFFFF5F57),
+            tooltip: 'Close',
+            onTap: () {
+              try {
+                WindowManager.instance.getCurrent()?.close();
+              } catch (_) {}
+            },
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _WindowCaptionButton extends StatefulWidget {
-  final String svgIcon;
-  final double iconSize;
+  final Object svgIcon;
+  final Color color;
   final String tooltip;
   final VoidCallback onTap;
-  final bool isClose;
 
   const _WindowCaptionButton({
     required this.svgIcon,
-    required this.iconSize,
+    required this.color,
     required this.tooltip,
     required this.onTap,
-    this.isClose = false,
   });
 
   @override
@@ -218,38 +219,30 @@ class _WindowCaptionButtonState extends State<_WindowCaptionButton> {
 
   @override
   Widget build(BuildContext context) {
-    Color backgroundColor = Colors.transparent;
-    Color iconColor = AppColors.neutral10;
-
-    if (_isHovered) {
-      if (widget.isClose) {
-        backgroundColor = AppColors.error;
-        iconColor = AppColors.neutral12;
-      } else {
-        backgroundColor = AppColors.neutral4;
-        iconColor = AppColors.neutral12;
-      }
-    }
-
     return Tooltip(
       message: widget.tooltip,
       child: MouseRegion(
+        cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _isHovered = true),
         onExit: (_) => setState(() => _isHovered = false),
         child: GestureDetector(
           onTap: widget.onTap,
           behavior: HitTestBehavior.opaque,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 100),
-            width: 44,
-            height: double.infinity,
-            color: backgroundColor,
-            alignment: Alignment.center,
-            child: AppSvgIcon(
-              widget.svgIcon,
-              size: widget.iconSize,
-              color: iconColor,
+          child: Container(
+            width: 13,
+            height: 13,
+            decoration: BoxDecoration(
+              color: widget.color,
+              shape: BoxShape.circle,
             ),
+            alignment: Alignment.center,
+            child: _isHovered
+                ? PhosphorIcon(
+                    widget.svgIcon,
+                    size: 8,
+                    color: Colors.black.withValues(alpha: 0.7),
+                  )
+                : null,
           ),
         ),
       ),

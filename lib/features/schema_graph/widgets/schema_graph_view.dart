@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_table.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/loading_indicator.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -26,8 +28,9 @@ class SchemaGraphView extends StatefulWidget {
 class _SchemaGraphViewState extends State<SchemaGraphView> {
   final TransformationController _transformationController =
       TransformationController();
-  late SchemaGraphData _graphData;
+  SchemaGraphData? _graphData;
   int _layoutKey = 0;
+  int _buildGeneration = 0;
 
   @override
   void initState() {
@@ -49,9 +52,21 @@ class _SchemaGraphViewState extends State<SchemaGraphView> {
     super.dispose();
   }
 
-  void _buildGraph() {
+  Future<void> _buildGraph() async {
+    if (widget.tables.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _graphData = null;
+        });
+      }
+      return;
+    }
+
+    final gen = ++_buildGeneration;
+    final data = await compute(SchemaGraphBuilder.build, widget.tables);
+    if (!mounted || gen != _buildGeneration) return;
     setState(() {
-      _graphData = SchemaGraphBuilder.build(widget.tables);
+      _graphData = data;
     });
   }
 
@@ -71,22 +86,25 @@ class _SchemaGraphViewState extends State<SchemaGraphView> {
     _transformationController.value = Matrix4.identity();
   }
 
-  void _relayout() {
-    setState(() {
-      _layoutKey++;
-      _graphData = SchemaGraphBuilder.build(widget.tables);
-      _resetView();
-    });
+  Future<void> _relayout() async {
+    _layoutKey++;
+    _resetView();
+    await _buildGraph();
   }
 
   @override
   Widget build(BuildContext context) {
     if (widget.tables.isEmpty) {
       return const EmptyState(
-        svgIcon: AppIcons.graph,
+        svgIcon: PhosphorIconsDuotone.graph,
         title: 'No Tables Found',
         subtitle: 'The open database contains zero tables or views to graph.',
       );
+    }
+
+    final graphData = _graphData;
+    if (graphData == null) {
+      return const LoadingIndicator(message: 'Building schema graph...');
     }
 
     return Container(
@@ -96,20 +114,20 @@ class _SchemaGraphViewState extends State<SchemaGraphView> {
           Positioned.fill(
             child: GraphCanvas(
               key: ValueKey(_layoutKey),
-              graphData: _graphData,
+              graphData: graphData,
               onTableSelected: widget.onTableSelected,
               transformationController: _transformationController,
             ),
           ),
-          if (!_graphData.hasRelationships)
+          if (!graphData.hasRelationships)
             Positioned(
               top: 16,
               left: 16,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const AppSvgIcon(
-                    AppIcons.info,
+                  const PhosphorIcon(
+                    PhosphorIconsDuotone.info,
                     size: 16,
                     color: AppColors.neutral7,
                   ),
@@ -131,8 +149,8 @@ class _SchemaGraphViewState extends State<SchemaGraphView> {
               onZoomOut: _zoomOut,
               onResetView: _resetView,
               onRelayout: _relayout,
-              tableCount: _graphData.tableCount,
-              relationshipCount: _graphData.relationshipCount,
+              tableCount: graphData.tableCount,
+              relationshipCount: graphData.relationshipCount,
             ),
           ),
         ],

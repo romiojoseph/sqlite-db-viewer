@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_foreign_key.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -27,7 +27,11 @@ class ForeignKeyBadge extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const AppSvgIcon(AppIcons.key, size: 14, color: AppColors.neutral8),
+          const PhosphorIcon(
+            PhosphorIconsDuotone.key,
+            size: 14,
+            color: AppColors.neutral8,
+          ),
           const SizedBox(width: AppSpacing.xs),
           Text(
             foreignKey.from,
@@ -38,8 +42,8 @@ class ForeignKeyBadge extends StatelessWidget {
           ),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            child: AppSvgIcon(
-              AppIcons.caretRight,
+            child: PhosphorIcon(
+              PhosphorIconsBold.caretRight,
               size: 12,
               color: AppColors.neutral7,
             ),

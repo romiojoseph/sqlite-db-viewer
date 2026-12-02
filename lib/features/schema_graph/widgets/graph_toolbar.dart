@@ -1,5 +1,5 @@
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -87,8 +87,8 @@ class GraphToolbar extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const AppSvgIcon(
-                AppIcons.key,
+              const PhosphorIcon(
+                PhosphorIconsDuotone.key,
                 size: 12,
                 color: AppColors.neutral8,
               ),
@@ -101,8 +101,8 @@ class GraphToolbar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              const AppSvgIcon(
-                AppIcons.key,
+              const PhosphorIcon(
+                PhosphorIconsDuotone.key,
                 size: 11,
                 color: AppColors.neutral8,
               ),
@@ -123,8 +123,8 @@ class GraphToolbar extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
           IconButton(
-            icon: const AppSvgIcon(
-              AppIcons.plus,
+            icon: const PhosphorIcon(
+              PhosphorIconsBold.plus,
               size: 14,
               color: AppColors.neutral8,
             ),
@@ -133,8 +133,8 @@ class GraphToolbar extends StatelessWidget {
             onPressed: onZoomIn,
           ),
           IconButton(
-            icon: const AppSvgIcon(
-              AppIcons.minus,
+            icon: const PhosphorIcon(
+              PhosphorIconsBold.minus,
               size: 14,
               color: AppColors.neutral8,
             ),
@@ -143,8 +143,8 @@ class GraphToolbar extends StatelessWidget {
             onPressed: onZoomOut,
           ),
           IconButton(
-            icon: const AppSvgIcon(
-              AppIcons.layout,
+            icon: const PhosphorIcon(
+              PhosphorIconsDuotone.layout,
               size: 14,
               color: AppColors.neutral8,
             ),
@@ -153,8 +153,8 @@ class GraphToolbar extends StatelessWidget {
             onPressed: onResetView,
           ),
           IconButton(
-            icon: const AppSvgIcon(
-              AppIcons.arrowClockwise,
+            icon: const PhosphorIcon(
+              PhosphorIconsDuotone.arrowClockwise,
               size: 15,
               color: AppColors.neutral8,
             ),

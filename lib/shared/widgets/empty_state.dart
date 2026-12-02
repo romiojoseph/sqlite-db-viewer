@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
-import 'app_svg_icon.dart';
 
 class EmptyState extends StatelessWidget {
   final IconData? icon;
-  final String? svgIcon;
+  final Object? svgIcon;
   final String title;
   final String? subtitle;
   final Widget? action;
@@ -37,8 +37,8 @@ class EmptyState extends StatelessWidget {
                   side: const BorderSide(color: AppColors.neutral3, width: 1),
                 ),
               ),
-              child: AppSvgIcon(
-                svgIcon ?? AppIcons.database,
+              child: PhosphorIcon(
+                svgIcon ?? PhosphorIconsDuotone.database,
                 size: 44,
                 color: AppColors.neutral7,
               ),

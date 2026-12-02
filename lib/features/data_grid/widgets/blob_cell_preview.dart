@@ -1,8 +1,8 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/utils/byte_formatter.dart';
 import '../../../shared/widgets/app_dialog.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/copy_button.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -33,41 +33,43 @@ class BlobCellPreview extends StatelessWidget {
           maxHeight: 560,
           child: isImage
               ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8.0),
-                          child: Image.memory(bytes, fit: BoxFit.contain),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        'Format: ${ByteFormatter.getImageType(bytes)} | Size: $sizeStr (${bytes.length} bytes)',
-                        style: AppTypography.caption.copyWith(
-                          color: AppColors.neutral8,
-                        ),
-                      ),
-                    ],
-                  )
-                : SingleChildScrollView(
-                    child: Container(
-                      width: double.infinity,
-                      padding: AppSpacing.paddingMd,
-                      decoration: BoxDecoration(
-                        color: AppColors.neutral3,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: ClipRRect(
                         borderRadius: BorderRadius.circular(8.0),
-                        border: Border.all(color: AppColors.neutral5),
+                        child: Image.memory(bytes, fit: BoxFit.contain),
                       ),
-                      child: SelectableText(
-                        hexFull,
-                        style: AppTypography.tagline.copyWith(
-                          fontFamily: 'monospace',
-                          color: AppColors.neutral8,
-                        ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Format: ${ByteFormatter.getImageType(bytes)} | Size: $sizeStr (${bytes.length} bytes)',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.neutral8,
+                      ),
+                    ),
+                  ],
+                )
+              : SingleChildScrollView(
+                  child: Container(
+                    width: double.infinity,
+                    padding: AppSpacing.paddingMd,
+                    decoration: ShapeDecoration(
+                      color: AppColors.neutral2,
+                      shape: ContinuousRectangleBorder(
+                        borderRadius: BorderRadius.circular(24.0),
+                        side: const BorderSide(color: AppColors.neutral3),
+                      ),
+                    ),
+                    child: SelectableText(
+                      hexFull,
+                      style: AppTypography.tagline.copyWith(
+                        fontFamily: 'monospace',
+                        color: AppColors.neutral8,
                       ),
                     ),
                   ),
+                ),
         );
       },
     );
@@ -103,8 +105,8 @@ class BlobCellPreview extends StatelessWidget {
                   child: Image.memory(
                     bytes,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const AppSvgIcon(
-                      AppIcons.info,
+                    errorBuilder: (_, _, _) => const PhosphorIcon(
+                      PhosphorIconsDuotone.info,
                       size: 14,
                       color: AppColors.typeBlob,
                     ),
@@ -120,8 +122,8 @@ class BlobCellPreview extends StatelessWidget {
                 ),
               ),
             ] else ...[
-              const AppSvgIcon(
-                AppIcons.cards,
+              const PhosphorIcon(
+                PhosphorIconsBold.cards,
                 size: 13,
                 color: AppColors.typeBlob,
               ),

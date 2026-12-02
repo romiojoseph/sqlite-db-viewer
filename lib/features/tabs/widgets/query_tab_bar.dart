@@ -1,5 +1,5 @@
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../models/app_tab.dart';
@@ -27,12 +27,7 @@ class QueryTabBar extends StatelessWidget {
       height: 38,
       decoration: const BoxDecoration(
         color: AppColors.neutral1,
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.neutral4,
-            width: 1,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: AppColors.neutral4, width: 1)),
       ),
       child: Row(
         children: [
@@ -44,6 +39,7 @@ class QueryTabBar extends StatelessWidget {
               itemBuilder: (context, index) {
                 final tab = tabs[index];
                 return TabItem(
+                  key: ValueKey(tab.id),
                   tab: tab,
                   isSelected: tab.id == selectedTabId,
                   onTap: () => onTabSelected(tab),
@@ -62,14 +58,11 @@ class QueryTabBar extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
                   border: Border(
-                    left: BorderSide(
-                      color: AppColors.neutral4,
-                      width: 1,
-                    ),
+                    left: BorderSide(color: AppColors.neutral4, width: 1),
                   ),
                 ),
-                child: const AppSvgIcon(
-                  AppIcons.plus,
+                child: const PhosphorIcon(
+                  PhosphorIconsBold.plus,
                   size: 16,
                   color: AppColors.neutral10,
                 ),

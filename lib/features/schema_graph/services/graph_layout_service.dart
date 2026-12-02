@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:ui';
 import '../models/graph_edge.dart';
 import '../models/graph_node.dart';
@@ -43,30 +44,32 @@ class GraphLayoutService {
 
     final rootCandidates =
         connectedNodeNames.where((k) => outDegree[k] == 0).toList();
-    final queue = <String>[];
+    // A List used as a queue shifts all remaining items on every removeAt(0),
+    // turning BFS into O(n²) for large schemas.
+    final queue = Queue<String>();
 
     if (rootCandidates.isNotEmpty) {
       for (final root in rootCandidates) {
         assigned[root] = 0;
         layers.putIfAbsent(0, () => []).add(root);
-        queue.add(root);
+        queue.addLast(root);
       }
     } else if (connectedNodeNames.isNotEmpty) {
       final first = connectedNodeNames.first;
       assigned[first] = 0;
       layers.putIfAbsent(0, () => []).add(first);
-      queue.add(first);
+      queue.addLast(first);
     }
 
     while (queue.isNotEmpty) {
-      final current = queue.removeAt(0);
+      final current = queue.removeFirst();
       final currentLayer = assigned[current]!;
       for (final neighbor in adjacency[current] ?? []) {
         if (!assigned.containsKey(neighbor)) {
           final nextLayer = currentLayer + 1;
           assigned[neighbor] = nextLayer;
           layers.putIfAbsent(nextLayer, () => []).add(neighbor);
-          queue.add(neighbor);
+          queue.addLast(neighbor);
         }
       }
     }

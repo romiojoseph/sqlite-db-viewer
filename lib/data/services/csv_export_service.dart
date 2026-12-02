@@ -38,7 +38,7 @@ class _ExportTableRequest {
 }
 
 Future<void> _exportTableWorker(_ExportTableRequest req) async {
-  final uri = SqlReadonlyGuard.toImmutableUri(req.dbPath);
+  final uri = SqlReadonlyGuard.toReadOnlyUri(req.dbPath);
   final db = sqlite3.open(uri, mode: OpenMode.readOnly, uri: true);
   final file = File(req.outPath);
   final sink = file.openWrite(encoding: utf8);
@@ -116,7 +116,7 @@ String _sanitizeZipEntryName(String originalName, Set<String> usedNames) {
 }
 
 Future<void> _exportAllTablesWorker(_ExportAllRequest req) async {
-  final uri = SqlReadonlyGuard.toImmutableUri(req.dbPath);
+  final uri = SqlReadonlyGuard.toReadOnlyUri(req.dbPath);
   final db = sqlite3.open(uri, mode: OpenMode.readOnly, uri: true);
   final encoder = ZipFileEncoder();
   encoder.create(req.outPath);

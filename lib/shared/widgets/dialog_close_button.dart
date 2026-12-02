@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
-import 'app_svg_icon.dart';
 
 class DialogCloseButton extends StatefulWidget {
   final VoidCallback onTap;
@@ -26,8 +26,8 @@ class _DialogCloseButtonState extends State<DialogCloseButton> {
         onTap: widget.onTap,
         child: Padding(
           padding: const EdgeInsets.only(left: AppSpacing.md),
-          child: AppSvgIcon(
-            AppIcons.x,
+          child: PhosphorIcon(
+            PhosphorIconsBold.x,
             size: 20,
             color: _isHovered ? AppColors.neutral9 : AppColors.neutral6,
           ),

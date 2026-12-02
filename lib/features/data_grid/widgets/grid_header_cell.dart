@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/column_filter.dart';
 import '../../../shared/widgets/app_menu.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -72,8 +72,8 @@ class _GridHeaderCellState extends State<GridHeaderCell> {
           label: 'Order by ${widget.columnName} ASC',
           customIcon: const Padding(
             padding: EdgeInsets.only(right: AppSpacing.sm),
-            child: AppSvgIcon(
-              AppIcons.sortAscendingBold,
+            child: PhosphorIcon(
+              PhosphorIconsBold.sortAscending,
               size: 14,
               color: AppColors.neutral9,
             ),
@@ -85,18 +85,15 @@ class _GridHeaderCellState extends State<GridHeaderCell> {
           label: 'Order by ${widget.columnName} DESC',
           customIcon: const Padding(
             padding: EdgeInsets.only(right: AppSpacing.sm),
-            child: AppSvgIcon(
-              AppIcons.sortDescendingBold,
+            child: PhosphorIcon(
+              PhosphorIconsBold.sortDescending,
               size: 14,
               color: AppColors.neutral9,
             ),
           ),
         ),
         if (widget.isSorted)
-          const AppMenuItem<String>(
-            value: 'clear_sort',
-            label: 'Clear sort',
-          ),
+          const AppMenuItem<String>(value: 'clear_sort', label: 'Clear sort'),
         const AppMenuItem.divider(),
         // Filter by Value (distinct values checklist)
         const AppMenuItem<String>(
@@ -277,8 +274,8 @@ class _GridHeaderCellState extends State<GridHeaderCell> {
                           const SizedBox(width: AppSpacing.xxxs),
                           const Tooltip(
                             message: 'Filtered column',
-                            child: AppSvgIcon(
-                              AppIcons.funnelSimple,
+                            child: PhosphorIcon(
+                              PhosphorIconsBold.funnelSimple,
                               size: 13,
                               color: AppColors.neutral12,
                             ),
@@ -286,10 +283,10 @@ class _GridHeaderCellState extends State<GridHeaderCell> {
                         ],
                         if (widget.isSorted) ...[
                           const SizedBox(width: AppSpacing.xxxs),
-                          AppSvgIcon(
+                          PhosphorIcon(
                             widget.sortAscending
-                                ? AppIcons.sortAscendingBold
-                                : AppIcons.sortDescendingBold,
+                                ? PhosphorIconsBold.sortAscending
+                                : PhosphorIconsBold.sortDescending,
                             size: 13,
                             color: AppColors.neutral12,
                           ),
@@ -304,8 +301,8 @@ class _GridHeaderCellState extends State<GridHeaderCell> {
                             },
                             child: const Padding(
                               padding: AppSpacing.paddingXxxs,
-                              child: AppSvgIcon(
-                                AppIcons.caretDown,
+                              child: PhosphorIcon(
+                                PhosphorIconsBold.caretDown,
                                 size: 12,
                                 color: AppColors.neutral10,
                               ),

@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -19,16 +18,10 @@ class RowCountBadge extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const AppSvgIcon(
-          AppIcons.tableFill,
-          size: 18,
-          color: AppColors.neutral8,
-        ),
-        const SizedBox(width: AppSpacing.xs),
         Text(
           '$formattedCount rows',
-          style: AppTypography.caption.copyWith(
-            fontWeight: FontWeight.w500,
+          style: AppTypography.body.copyWith(
+            fontWeight: FontWeight.w600,
             color: AppColors.neutral9,
           ),
         ),
@@ -36,7 +29,7 @@ class RowCountBadge extends StatelessWidget {
           const SizedBox(width: AppSpacing.xs),
           Text(
             '(${duration!.inMilliseconds} ms)',
-            style: AppTypography.tagline.copyWith(color: AppColors.neutral9),
+            style: AppTypography.label.copyWith(color: AppColors.neutral7),
           ),
         ],
       ],

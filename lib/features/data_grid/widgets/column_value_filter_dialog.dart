@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/column_filter.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_checkbox.dart';
 import '../../../shared/widgets/app_dialog.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -147,8 +147,8 @@ class _ColumnValueFilterDialogState extends State<ColumnValueFilterDialog> {
           controller: _searchController,
           size: AppInputSize.small,
           hintText: 'Search values...',
-          customPrefixIcon: const AppSvgIcon(
-            AppIcons.magnifyingGlass,
+          customPrefixIcon: const PhosphorIcon(
+            PhosphorIconsDuotone.magnifyingGlass,
             size: 14,
             color: AppColors.neutral8,
           ),
@@ -159,8 +159,8 @@ class _ColumnValueFilterDialogState extends State<ColumnValueFilterDialog> {
                     onTap: () => _searchController.clear(),
                     child: const Padding(
                       padding: EdgeInsets.only(right: AppSpacing.xs),
-                      child: AppSvgIcon(
-                        AppIcons.x,
+                      child: PhosphorIcon(
+                        PhosphorIconsBold.x,
                         size: 13,
                         color: AppColors.neutral9,
                       ),

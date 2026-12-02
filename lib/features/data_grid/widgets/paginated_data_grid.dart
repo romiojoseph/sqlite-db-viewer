@@ -1,11 +1,11 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/column_filter.dart';
 import '../../../data/models/query_result.dart';
 import '../../../data/services/csv_export_service.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_chip.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -30,11 +30,14 @@ class PaginatedDataGrid extends StatefulWidget {
   final ValueChanged<String>? onSortDesc;
   final VoidCallback? onClearSort;
   final ValueChanged<List<ColumnFilter>>? onFiltersChanged;
+  final bool matchAllFilters;
+  final ValueChanged<bool>? onMatchAllFiltersChanged;
   final Future<List<DistinctColumnValue>> Function(String columnName)?
   onFetchDistinctValues;
   final String? exportDefaultName;
   final Future<String?> Function()? onExportCsv;
   final Widget? trailingHeaderAction;
+  final Color? Function(int rowIndex, List<dynamic> row)? rowColorBuilder;
 
   const PaginatedDataGrid({
     super.key,
@@ -52,10 +55,13 @@ class PaginatedDataGrid extends StatefulWidget {
     this.onSortDesc,
     this.onClearSort,
     this.onFiltersChanged,
+    this.matchAllFilters = true,
+    this.onMatchAllFiltersChanged,
     this.onFetchDistinctValues,
     this.exportDefaultName,
     this.onExportCsv,
     this.trailingHeaderAction,
+    this.rowColorBuilder,
   });
 
   @override
@@ -276,7 +282,7 @@ class _PaginatedDataGridState extends State<PaginatedDataGrid> {
 
     if (columns.isEmpty) {
       return const EmptyState(
-        svgIcon: AppIcons.table,
+        svgIcon: PhosphorIconsDuotone.table,
         title: 'No Data',
         subtitle: 'The selected table or query returned no columns.',
       );
@@ -352,7 +358,10 @@ class _PaginatedDataGridState extends State<PaginatedDataGrid> {
                       ],
                       AppButton(
                         label: 'Export CSV',
-                        customIcon: const AppSvgIcon(AppIcons.export, size: 14),
+                        customIcon: const PhosphorIcon(
+                          PhosphorIconsDuotone.export,
+                          size: 14,
+                        ),
                         variant: AppButtonVariant.outline,
                         size: AppButtonSize.small,
                         onPressed: rows.isNotEmpty ? _handleExportCsv : null,
@@ -374,8 +383,8 @@ class _PaginatedDataGridState extends State<PaginatedDataGrid> {
                 ),
                 child: Row(
                   children: [
-                    const AppSvgIcon(
-                      AppIcons.funnelSimple,
+                    const PhosphorIcon(
+                      PhosphorIconsBold.funnelSimple,
                       size: 20,
                       color: AppColors.neutral8,
                     ),
@@ -396,21 +405,49 @@ class _PaginatedDataGridState extends State<PaginatedDataGrid> {
                           controller: _filterScrollController,
                           scrollDirection: Axis.horizontal,
                           physics: const ClampingScrollPhysics(),
-                          padding: const EdgeInsets.only(bottom: 6.0),
                           child: Row(
                             children: [
-                              for (final f in widget.filters) ...[
+                              for (
+                                var i = 0;
+                                i < widget.filters.length;
+                                i++
+                              ) ...[
+                                if (i > 0)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      right: AppSpacing.xs,
+                                    ),
+                                    child: AppButton(
+                                      label: widget.filters[i].isAnd
+                                          ? 'AND'
+                                          : 'OR',
+                                      variant: AppButtonVariant.outline,
+                                      size: AppButtonSize.xsmall,
+                                      onPressed: widget.onFiltersChanged == null
+                                          ? null
+                                          : () {
+                                              final updated = List<ColumnFilter>.from(
+                                                widget.filters,
+                                              );
+                                              updated[i] = updated[i].copyWith(
+                                                isAnd: !updated[i].isAnd,
+                                              );
+                                              widget.onFiltersChanged!(updated);
+                                            },
+                                    ),
+                                  ),
                                 Padding(
                                   padding: const EdgeInsets.only(
                                     right: AppSpacing.xs,
                                   ),
                                   child: AppChip(
-                                    label: f.toDisplayString(),
+                                    label: widget.filters[i].toDisplayString(),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: AppSpacing.xs,
                                       vertical: AppSpacing.xxxs,
                                     ),
-                                    onDeleted: () => _removeFilter(f),
+                                    onDeleted: () =>
+                                        _removeFilter(widget.filters[i]),
                                   ),
                                 ),
                               ],
@@ -533,52 +570,52 @@ class _PaginatedDataGridState extends State<PaginatedDataGrid> {
               ),
             ),
 
-            // Body Rows
+            // Body Rows — vertically virtualized. Only the rows inside the
+            // viewport are built; the horizontal scroll wrapper stays shared
+            // with the header via the synced controllers.
             Expanded(
-              child: Scrollbar(
-                controller: _verticalController,
-                thumbVisibility: rows.isNotEmpty,
-                child: Scrollbar(
-                  controller: _horizontalBodyController,
-                  thumbVisibility: true,
-                  notificationPredicate: (notif) => notif.depth == 1,
-                  child: SingleChildScrollView(
+              child: LayoutBuilder(
+                builder: (context, bodyConstraints) {
+                  const double rowHeight = 34.0;
+                  final double bodyHeight = bodyConstraints.maxHeight.isFinite
+                      ? bodyConstraints.maxHeight
+                      : 400.0;
+
+                  return Scrollbar(
                     controller: _verticalController,
-                    scrollDirection: Axis.vertical,
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    physics: rows.isEmpty
-                        ? const NeverScrollableScrollPhysics()
-                        : null,
-                    child: SingleChildScrollView(
+                    thumbVisibility: rows.isNotEmpty,
+                    notificationPredicate: (notif) => notif.depth == 1,
+                    child: Scrollbar(
                       controller: _horizontalBodyController,
-                      scrollDirection: Axis.horizontal,
-                      physics: const ClampingScrollPhysics(),
-                      child: SizedBox(
-                        width: totalContentWidth,
-                        child: rows.isEmpty
-                            ? SizedBox(
-                                height: (constraints.maxHeight - 120.0).clamp(
-                                  200.0,
-                                  double.infinity,
-                                ),
-                                child: const Center(
+                      thumbVisibility: true,
+                      child: SingleChildScrollView(
+                        controller: _horizontalBodyController,
+                        scrollDirection: Axis.horizontal,
+                        physics: const ClampingScrollPhysics(),
+                        child: SizedBox(
+                          width: totalContentWidth,
+                          height: bodyHeight,
+                          child: rows.isEmpty
+                              ? const Center(
                                   child: EmptyState(
-                                    svgIcon: AppIcons.table,
+                                    svgIcon: PhosphorIconsDuotone.table,
                                     title: 'No Rows Found',
                                     subtitle:
                                         'This table or filter returned zero records.',
                                   ),
-                                ),
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  for (
-                                    var index = 0;
-                                    index < rows.length;
-                                    index++
-                                  ) ...[
-                                    GridRow(
+                                )
+                              : ScrollConfiguration(
+                                  behavior: ScrollConfiguration.of(
+                                    context,
+                                  ).copyWith(scrollbars: false),
+                                  child: ListView.builder(
+                                    controller: _verticalController,
+                                  itemCount: rows.length,
+                                  itemExtent: rowHeight,
+                                  addAutomaticKeepAlives: false,
+                                  addRepaintBoundaries: true,
+                                  itemBuilder: (context, index) {
+                                    return GridRow(
                                       key: ValueKey(
                                         (widget.currentPage * widget.pageSize) +
                                             index +
@@ -593,16 +630,19 @@ class _PaginatedDataGridState extends State<PaginatedDataGrid> {
                                       columns: columns,
                                       rowData: rows[index],
                                       columnWidths: columnWidths,
+                                      rowBackgroundColor: widget.rowColorBuilder
+                                          ?.call(index, rows[index]),
                                       numericColumns: numericColumns,
                                       isEven: index.isEven,
-                                    ),
-                                  ],
-                                ],
-                              ),
+                                    );
+                                    },
+                                  ),
+                                ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
 

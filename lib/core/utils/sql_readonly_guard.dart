@@ -2,10 +2,7 @@ class ReadonlyValidationResult {
   final bool isValid;
   final String? errorMessage;
 
-  const ReadonlyValidationResult({
-    required this.isValid,
-    this.errorMessage,
-  });
+  const ReadonlyValidationResult({required this.isValid, this.errorMessage});
 
   factory ReadonlyValidationResult.valid() {
     return const ReadonlyValidationResult(isValid: true);
@@ -140,7 +137,10 @@ class SqlReadonlyGuard {
     }
 
     if (firstToken == 'EXPLAIN') {
-      final match = RegExp(r'^EXPLAIN\s+(QUERY\s+PLAN\s+)?', caseSensitive: false).firstMatch(unwrapped);
+      final match = RegExp(
+        r'^EXPLAIN\s+(QUERY\s+PLAN\s+)?',
+        caseSensitive: false,
+      ).firstMatch(unwrapped);
       if (match != null) {
         final afterExplain = unwrapped.substring(match.end).trim();
         return _validateSingleStatement(afterExplain);
@@ -175,7 +175,7 @@ class SqlReadonlyGuard {
 
   static ReadonlyValidationResult _validateWithStatement(String statement) {
     final clean = _stripStringLiterals(statement);
-    
+
     final match = RegExp(
       r'\b(INSERT|UPDATE|DELETE|REPLACE|DROP|CREATE|ALTER|ATTACH|DETACH|VACUUM|REINDEX)\b',
       caseSensitive: false,
@@ -471,15 +471,23 @@ class SqlReadonlyGuard {
     return match?.group(0) ?? '';
   }
 
-  /// Converts a standard file path into an immutable SQLite URI string.
-  /// This instructs SQLite to treat the file as read-only physical media (like a CD-ROM),
-  /// completely preventing creation of `-shm`/`-wal` files or updating file timestamps.
-  static String toImmutableUri(String filePath) {
+  /// Converts a standard file path into a safely encoded, read-only SQLite URI.
+  ///
+  /// `immutable=1` is deliberately NOT used: it disables locking and change
+  /// detection, which makes writes made elsewhere (imports, WAL checkpoints)
+  /// invisible to an already-open connection. `mode=ro` plus
+  /// `OpenMode.readOnly` is sufficient and stays correct after writes.
+  static String toReadOnlyUri(String filePath) {
     var normalized = filePath.replaceAll(r'\', '/');
     if (!normalized.startsWith('/')) {
       normalized = '/$normalized';
     }
-    final encoded = Uri.encodeFull(normalized);
-    return 'file:$encoded?immutable=1&mode=ro';
+    // Uri(...) correctly escapes path characters such as ?, #, & and spaces.
+    // encodeFull() leaves those untouched and silently truncates the path.
+    return Uri(
+      scheme: 'file',
+      path: normalized,
+      queryParameters: const {'mode': 'ro'},
+    ).toString();
   }
 }

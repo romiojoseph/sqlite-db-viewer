@@ -1,6 +1,6 @@
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_table.dart';
 import '../../../theme/app_theme.dart';
 
@@ -22,18 +22,18 @@ class TableListItem extends StatelessWidget {
         ? NumberFormat.compact().format(table.rowCount)
         : null;
 
-    final selectedBg = AppColors.neutral7.withValues(alpha: 0.15);
-    final selectedBorder = AppColors.neutral7.withValues(alpha: 0.4);
+    final selectedBg = AppColors.neutral3;
+    final selectedBorder = AppColors.neutral5.withValues(alpha: 0.4);
 
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xs,
-        vertical: 1.5,
+        vertical: AppSpacing.xs,
       ),
       child: Material(
         color: isSelected ? selectedBg : Colors.transparent,
         shape: ContinuousRectangleBorder(
-          borderRadius: BorderRadius.circular(12.0),
+          borderRadius: BorderRadius.circular(16.0),
           side: isSelected
               ? BorderSide(color: selectedBorder, width: 1.0)
               : BorderSide.none,
@@ -51,8 +51,10 @@ class TableListItem extends StatelessWidget {
             ),
             child: Row(
               children: [
-                AppSvgIcon(
-                  table.isView ? AppIcons.layout : AppIcons.table,
+                PhosphorIcon(
+                  table.isView
+                      ? PhosphorIconsDuotone.layout
+                      : PhosphorIconsDuotone.table,
                   size: 15,
                   color: isSelected ? AppColors.neutral12 : AppColors.neutral9,
                 ),

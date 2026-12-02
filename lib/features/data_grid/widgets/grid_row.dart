@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../../data/services/csv_export_service.dart';
 import '../../../shared/widgets/app_menu.dart';
@@ -15,6 +15,7 @@ class GridRow extends StatefulWidget {
   final Map<String, double> columnWidths;
   final Set<String> numericColumns;
   final bool isEven;
+  final Color? rowBackgroundColor;
 
   const GridRow({
     super.key,
@@ -25,6 +26,7 @@ class GridRow extends StatefulWidget {
     required this.columnWidths,
     required this.numericColumns,
     required this.isEven,
+    this.rowBackgroundColor,
   });
 
   @override
@@ -35,7 +37,8 @@ class _GridRowState extends State<GridRow> {
   bool _isHovered = false;
 
   void _showContextMenu(BuildContext context, Offset globalPosition) async {
-    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (overlay == null) return;
 
     final messenger = ScaffoldMessenger.of(context);
@@ -45,29 +48,29 @@ class _GridRowState extends State<GridRow> {
       position: globalPosition,
       minWidth: 200,
       items: const [
-        AppMenuItem<String>(
-          value: 'csv',
-          label: 'Copy Row as CSV',
-        ),
-        AppMenuItem<String>(
-          value: 'tsv',
-          label: 'Copy Row as TSV',
-        ),
-        AppMenuItem<String>(
-          value: 'json',
-          label: 'Copy Row as JSON',
-        ),
+        AppMenuItem<String>(value: 'csv', label: 'Copy Row as CSV'),
+        AppMenuItem<String>(value: 'tsv', label: 'Copy Row as TSV'),
+        AppMenuItem<String>(value: 'json', label: 'Copy Row as JSON'),
       ],
     );
 
     if (selected != null && mounted) {
       String textToCopy = '';
       if (selected == 'csv') {
-        textToCopy = CsvExportService.formatSingleRowAsCsv(widget.columns, widget.rowData);
+        textToCopy = CsvExportService.formatSingleRowAsCsv(
+          widget.columns,
+          widget.rowData,
+        );
       } else if (selected == 'tsv') {
-        textToCopy = CsvExportService.formatSingleRowAsTsv(widget.columns, widget.rowData);
+        textToCopy = CsvExportService.formatSingleRowAsTsv(
+          widget.columns,
+          widget.rowData,
+        );
       } else if (selected == 'json') {
-        textToCopy = CsvExportService.formatSingleRowAsJson(widget.columns, widget.rowData);
+        textToCopy = CsvExportService.formatSingleRowAsJson(
+          widget.columns,
+          widget.rowData,
+        );
       }
 
       await Clipboard.setData(ClipboardData(text: textToCopy));
@@ -87,6 +90,8 @@ class _GridRowState extends State<GridRow> {
     Color bg;
     if (_isHovered) {
       bg = AppColors.neutral4.withValues(alpha: 0.8);
+    } else if (widget.rowBackgroundColor != null) {
+      bg = widget.rowBackgroundColor!;
     } else if (widget.isEven) {
       bg = AppColors.neutral2;
     } else {
@@ -97,7 +102,8 @@ class _GridRowState extends State<GridRow> {
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
-        onSecondaryTapUp: (details) => _showContextMenu(context, details.globalPosition),
+        onSecondaryTapUp: (details) =>
+            _showContextMenu(context, details.globalPosition),
         child: Container(
           height: 34,
           color: bg,
@@ -109,12 +115,8 @@ class _GridRowState extends State<GridRow> {
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
                   border: Border(
-                    right: BorderSide(
-                      color: AppColors.neutral3,
-                    ),
-                    bottom: BorderSide(
-                      color: AppColors.neutral3,
-                    ),
+                    right: BorderSide(color: AppColors.neutral3),
+                    bottom: BorderSide(color: AppColors.neutral3),
                   ),
                 ),
                 child: Text(
@@ -137,7 +139,9 @@ class _GridRowState extends State<GridRow> {
   Widget _buildCell(BuildContext context, int colIndex) {
     final colName = widget.columns[colIndex];
     final colWidth = widget.columnWidths[colName] ?? 160.0;
-    final val = colIndex < widget.rowData.length ? widget.rowData[colIndex] : null;
+    final val = colIndex < widget.rowData.length
+        ? widget.rowData[colIndex]
+        : null;
     final isNum = widget.numericColumns.contains(colName);
 
     return Container(
@@ -149,20 +153,14 @@ class _GridRowState extends State<GridRow> {
       ),
       decoration: const BoxDecoration(
         border: Border(
-          right: BorderSide(
-            color: AppColors.neutral3,
-          ),
-          bottom: BorderSide(
-            color: AppColors.neutral3,
-          ),
+          right: BorderSide(color: AppColors.neutral3),
+          bottom: BorderSide(color: AppColors.neutral3),
         ),
       ),
-      child: ClipRect(
-        child: CellValueRenderer(
-          value: val,
-          columnName: colName,
-          isNumericColumn: isNum,
-        ),
+      child: CellValueRenderer(
+        value: val,
+        columnName: colName,
+        isNumericColumn: isNum,
       ),
     );
   }

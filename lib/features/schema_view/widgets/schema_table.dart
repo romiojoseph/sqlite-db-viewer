@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_foreign_key.dart';
 import '../../../data/models/db_table.dart';
 import '../../../data/models/db_trigger.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -143,48 +143,48 @@ class _SchemaTableState extends State<SchemaTable> {
                     children: [
                       _buildNavItem(
                         section: TablePropertySection.columns,
-                        svgIcon: AppIcons.table,
+                        svgIcon: PhosphorIconsDuotone.table,
                         label: 'Columns',
                         count: widget.table.columns.length,
                       ),
                       _buildNavItem(
                         section: TablePropertySection.keys,
-                        svgIcon: AppIcons.key,
+                        svgIcon: PhosphorIconsDuotone.key,
                         label: 'Keys',
                         count: totalKeysCount,
                       ),
                       _buildNavItem(
                         section: TablePropertySection.foreignKeys,
-                        svgIcon: AppIcons.splitHorizontal,
+                        svgIcon: PhosphorIconsDuotone.splitHorizontal,
                         label: 'Foreign Keys',
                         count: widget.table.foreignKeys.length,
                       ),
                       _buildNavItem(
                         section: TablePropertySection.indexes,
-                        svgIcon: AppIcons.treeStructure,
+                        svgIcon: PhosphorIconsDuotone.treeStructure,
                         label: 'Indexes',
                         count: widget.table.indexes.length,
                       ),
                       _buildNavItem(
                         section: TablePropertySection.references,
-                        svgIcon: AppIcons.treeStructure,
+                        svgIcon: PhosphorIconsDuotone.treeStructure,
                         label: 'References',
                         count: inboundRefs.length,
                       ),
                       _buildNavItem(
                         section: TablePropertySection.triggers,
-                        svgIcon: AppIcons.play,
+                        svgIcon: PhosphorIconsFill.play,
                         label: 'Triggers',
                         count: tableTriggers.length,
                       ),
                       _buildNavItem(
                         section: TablePropertySection.ddl,
-                        svgIcon: AppIcons.fileSql,
+                        svgIcon: PhosphorIconsDuotone.fileSql,
                         label: 'DDL',
                       ),
                       _buildNavItem(
                         section: TablePropertySection.virtualStats,
-                        svgIcon: AppIcons.info,
+                        svgIcon: PhosphorIconsDuotone.info,
                         label: 'Virtual / Stats',
                       ),
                     ],
@@ -210,7 +210,7 @@ class _SchemaTableState extends State<SchemaTable> {
 
   Widget _buildNavItem({
     required TablePropertySection section,
-    String? svgIcon,
+    Object? svgIcon,
     IconData? icon,
     required String label,
     int? count,
@@ -241,7 +241,7 @@ class _SchemaTableState extends State<SchemaTable> {
             child: Row(
               children: [
                 if (svgIcon != null)
-                  AppSvgIcon(
+                  PhosphorIcon(
                     svgIcon,
                     size: 14,
                     color: isSelected ? AppColors.neutral8 : AppColors.neutral7,
@@ -357,8 +357,8 @@ class _SchemaTableState extends State<SchemaTable> {
                   controller: _columnSearchController,
                   hintText: 'Filter columns...',
                   size: AppInputSize.small,
-                  customPrefixIcon: const AppSvgIcon(
-                    AppIcons.magnifyingGlass,
+                  customPrefixIcon: const PhosphorIcon(
+                    PhosphorIconsDuotone.magnifyingGlass,
                     size: 14,
                     color: AppColors.neutral7,
                   ),
@@ -371,8 +371,8 @@ class _SchemaTableState extends State<SchemaTable> {
                           borderRadius: BorderRadius.circular(12),
                           child: const Padding(
                             padding: AppSpacing.paddingXxs,
-                            child: AppSvgIcon(
-                              AppIcons.x,
+                            child: PhosphorIcon(
+                              PhosphorIconsBold.x,
                               size: 12,
                               color: AppColors.neutral7,
                             ),
@@ -515,8 +515,8 @@ class _SchemaTableState extends State<SchemaTable> {
                   for (final col in primaryKeys)
                     ListTile(
                       dense: true,
-                      leading: const AppSvgIcon(
-                        AppIcons.key,
+                      leading: const PhosphorIcon(
+                        PhosphorIconsDuotone.key,
                         size: 16,
                         color: AppColors.neutral8,
                       ),
@@ -675,13 +675,16 @@ class _SchemaTableState extends State<SchemaTable> {
                   color: AppColors.neutral2,
                   shape: ContinuousRectangleBorder(
                     borderRadius: BorderRadius.circular(20.0),
-                    side: const BorderSide(color: AppColors.neutral4, width: 1.0),
+                    side: const BorderSide(
+                      color: AppColors.neutral4,
+                      width: 1.0,
+                    ),
                   ),
                 ),
                 child: Row(
                   children: [
-                    const AppSvgIcon(
-                      AppIcons.splitHorizontal,
+                    const PhosphorIcon(
+                      PhosphorIconsDuotone.splitHorizontal,
                       size: 16,
                       color: AppColors.neutral8,
                     ),
@@ -695,8 +698,8 @@ class _SchemaTableState extends State<SchemaTable> {
                     ),
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                      child: AppSvgIcon(
-                        AppIcons.caretRight,
+                      child: PhosphorIcon(
+                        PhosphorIconsBold.caretRight,
                         size: 14,
                         color: AppColors.neutral7,
                       ),
@@ -712,8 +715,8 @@ class _SchemaTableState extends State<SchemaTable> {
                     if (widget.onNavigateToTable != null)
                       AppButton(
                         label: 'Open ${ref.sourceTable}',
-                        customIcon: const AppSvgIcon(
-                          AppIcons.arrowSquareOut,
+                        customIcon: const PhosphorIcon(
+                          PhosphorIconsDuotone.arrowSquareOut,
                           size: 12,
                         ),
                         variant: AppButtonVariant.outline,
@@ -765,7 +768,10 @@ class _SchemaTableState extends State<SchemaTable> {
                   color: AppColors.neutral2,
                   shape: ContinuousRectangleBorder(
                     borderRadius: BorderRadius.circular(20.0),
-                    side: const BorderSide(color: AppColors.neutral4, width: 1.0),
+                    side: const BorderSide(
+                      color: AppColors.neutral4,
+                      width: 1.0,
+                    ),
                   ),
                 ),
                 child: Column(
@@ -773,8 +779,8 @@ class _SchemaTableState extends State<SchemaTable> {
                   children: [
                     Row(
                       children: [
-                        const AppSvgIcon(
-                          AppIcons.play,
+                        const PhosphorIcon(
+                          PhosphorIconsFill.play,
                           size: 16,
                           color: AppColors.warning,
                         ),
@@ -797,7 +803,10 @@ class _SchemaTableState extends State<SchemaTable> {
                           color: AppColors.neutral1,
                           shape: ContinuousRectangleBorder(
                             borderRadius: BorderRadius.circular(16.0),
-                            side: const BorderSide(color: AppColors.neutral4, width: 1.0),
+                            side: const BorderSide(
+                              color: AppColors.neutral4,
+                              width: 1.0,
+                            ),
                           ),
                         ),
                         child: SelectableText(

@@ -1,6 +1,6 @@
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -88,8 +88,8 @@ class _TableNodeBoxState extends State<TableNodeBox> {
                     ),
                     child: Row(
                       children: [
-                        const AppSvgIcon(
-                          AppIcons.tableFill,
+                        const PhosphorIcon(
+                          PhosphorIconsFill.table,
                           size: 18,
                           color: AppColors.neutral8,
                         ),
@@ -133,8 +133,8 @@ class _TableNodeBoxState extends State<TableNodeBox> {
                                 widget.onTableTapped(widget.node.tableName),
                             child: const Padding(
                               padding: AppSpacing.paddingXxxs,
-                              child: AppSvgIcon(
-                                AppIcons.arrowSquareOut,
+                              child: PhosphorIcon(
+                                PhosphorIconsDuotone.arrowSquareOut,
                                 size: 16,
                                 color: AppColors.neutral7,
                               ),

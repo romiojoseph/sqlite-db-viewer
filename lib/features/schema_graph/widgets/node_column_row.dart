@@ -1,5 +1,5 @@
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_column.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -58,26 +58,26 @@ class NodeColumnRow extends StatelessWidget {
       child: Row(
         children: [
           if (isPrimaryKey && isForeignKey) ...[
-            const AppSvgIcon(
-              AppIcons.key,
+            const PhosphorIcon(
+              PhosphorIconsDuotone.key,
               size: 14,
               color: AppColors.secondary6,
             ),
             const SizedBox(width: AppSpacing.xs),
-            const AppSvgIcon(
-              AppIcons.splitHorizontal,
+            const PhosphorIcon(
+              PhosphorIconsDuotone.splitHorizontal,
               size: 14,
               color: AppColors.primary5,
             ),
           ] else if (isPrimaryKey) ...[
-            const AppSvgIcon(
-              AppIcons.key,
+            const PhosphorIcon(
+              PhosphorIconsDuotone.key,
               size: 13,
               color: AppColors.secondary6,
             ),
           ] else if (isForeignKey) ...[
-            const AppSvgIcon(
-              AppIcons.splitHorizontal,
+            const PhosphorIcon(
+              PhosphorIconsDuotone.splitHorizontal,
               size: 12,
               color: AppColors.primary5,
             ),

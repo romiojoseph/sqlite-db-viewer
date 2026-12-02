@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
-import 'app_svg_icon.dart';
 
 class AppChip extends StatefulWidget {
   final String label;
   final String? subtitle;
-  final String? svgIcon;
+  final Object? svgIcon;
   final bool isSelected;
   final bool isEnabled;
   final ValueChanged<bool>? onSelected;
@@ -36,8 +36,6 @@ class AppChip extends StatefulWidget {
 
 class _AppChipState extends State<AppChip> {
   bool _isHovered = false;
-  Color? _previousBackground;
-  Color? _previousBorder;
 
   @override
   Widget build(BuildContext context) {
@@ -104,58 +102,40 @@ class _AppChipState extends State<AppChip> {
           : (isEnabled
                 ? SystemMouseCursors.basic
                 : SystemMouseCursors.forbidden),
-      child: TweenAnimationBuilder<Color?>(
-        duration: const Duration(milliseconds: 150),
-        tween: ColorTween(begin: _previousBackground ?? bgColor, end: bgColor),
-        onEnd: () => setState(() => _previousBackground = bgColor),
-        builder: (context, animatedBackground, child) {
-          return TweenAnimationBuilder<Color?>(
-            duration: const Duration(milliseconds: 150),
-            tween: ColorTween(
-              begin: _previousBorder ?? borderColor,
-              end: borderColor,
-            ),
-            onEnd: () => setState(() => _previousBorder = borderColor),
-            builder: (context, animatedBorder, child) {
-              return Material(
-                color: animatedBackground ?? bgColor,
-                shape: ContinuousRectangleBorder(
-                  borderRadius: const BorderRadius.all(Radius.circular(16)),
-                  side: BorderSide(
-                    color: animatedBorder ?? borderColor,
-                    width: 1.0,
-                  ),
+      child: Material(
+        color: bgColor,
+        shape: ContinuousRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(16)),
+          side: BorderSide(color: borderColor, width: 1),
+        ),
+        clipBehavior: Clip.none,
+        child: InkWell(
+          customBorder: const ContinuousRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(16)),
+          ),
+          onTap: isInteractive ? () => widget.onSelected!(!isSelected) : null,
+          hoverColor: Colors.transparent,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          child: Padding(
+            padding:
+                widget.padding ??
+                const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm + 2,
+                  vertical: AppSpacing.xxs + 2,
                 ),
-                clipBehavior: Clip.none,
-                child: InkWell(
-                  customBorder: const ContinuousRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(16)),
-                  ),
-                  onTap: isInteractive
-                      ? () => widget.onSelected!(!isSelected)
-                      : null,
-                  hoverColor: Colors.transparent,
-                  splashColor: Colors.transparent,
-                  highlightColor: Colors.transparent,
-                  child: Padding(
-                    padding:
-                        widget.padding ??
-                        const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm + 2,
-                          vertical: AppSpacing.xxs + 2,
-                        ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (isSelected && widget.showCheckmark) ...[
-                          AppSvgIcon(
-                            AppIcons.cards,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (isSelected && widget.showCheckmark) ...[
+                          PhosphorIcon(
+                            PhosphorIconsBold.cards,
                             size: 14,
                             color: iconColor,
                           ),
                           const SizedBox(width: AppSpacing.xxs),
                         ] else if (widget.svgIcon != null) ...[
-                          AppSvgIcon(
+                          PhosphorIcon(
                             widget.svgIcon!,
                             size: 12,
                             color: iconColor,
@@ -188,8 +168,8 @@ class _AppChipState extends State<AppChip> {
                           const SizedBox(width: AppSpacing.xxs),
                           GestureDetector(
                             onTap: widget.onDeleted,
-                            child: AppSvgIcon(
-                              AppIcons.x,
+                            child: PhosphorIcon(
+                              PhosphorIconsBold.x,
                               size: 10,
                               color: _isHovered
                                   ? AppColors.neutral11
@@ -201,11 +181,7 @@ class _AppChipState extends State<AppChip> {
                     ),
                   ),
                 ),
-              );
-            },
-          );
-        },
-      ),
+              ),
     );
   }
 }

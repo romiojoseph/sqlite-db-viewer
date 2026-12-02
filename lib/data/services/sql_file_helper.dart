@@ -23,6 +23,11 @@ class SqlImportResult {
 }
 
 /// Validates that an imported SQL script contains only permitted DDL/DML statements.
+final _triggerStartRegex = RegExp(
+  r'^\s*CREATE\s+(TEMP\s+|TEMPORARY\s+)?TRIGGER\b',
+  caseSensitive: false,
+);
+
 List<String> parseAndValidateSqlStatements(String sql) {
   final statements = <String>[];
   final currentStatement = StringBuffer();
@@ -39,10 +44,9 @@ List<String> parseAndValidateSqlStatements(String sql) {
     final word = currentWord.toString().toUpperCase();
     currentWord.clear();
 
-    final isTrigger = RegExp(
-      r'^\s*CREATE\s+(TEMP\s+|TEMPORARY\s+)?TRIGGER\b',
-      caseSensitive: false,
-    ).hasMatch(sanitizedStatement.toString());
+    final isTrigger = _triggerStartRegex.hasMatch(
+      sanitizedStatement.toString(),
+    );
 
     if (isTrigger) {
       if (word == 'BEGIN' || word == 'CASE') {
@@ -270,9 +274,18 @@ SqlImportResult importSqlWorker(SqlImportRequest request) {
   var statementCount = 0;
   try {
     db.execute('PRAGMA foreign_keys = OFF;');
-    for (final stmt in statements) {
-      db.execute(stmt);
-      statementCount++;
+    db.execute('BEGIN IMMEDIATE;');
+    try {
+      for (final stmt in statements) {
+        db.execute(stmt);
+        statementCount++;
+      }
+      db.execute('COMMIT;');
+    } catch (e) {
+      try {
+        db.execute('ROLLBACK;');
+      } catch (_) {}
+      rethrow;
     }
   } finally {
     db.close();

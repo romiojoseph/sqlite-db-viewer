@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 import 'app/app.dart';
 
@@ -8,22 +8,17 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-    await windowManager.ensureInitialized();
-
-    const windowOptions = WindowOptions(
-      size: Size(1280, 800),
-      minimumSize: Size(960, 600),
-      center: true,
-      backgroundColor: Colors.transparent,
-      skipTaskbar: false,
-      titleBarStyle: TitleBarStyle.hidden,
-      title: 'SQLite DB Viewer',
-    );
-
-    await windowManager.waitUntilReadyToShow(windowOptions, () async {
-      await windowManager.show();
-      await windowManager.focus();
-    });
+    final window = WindowManager.instance.getCurrent();
+    if (window != null) {
+      window.title = 'SQLite DB Viewer';
+      window.titleBarStyle = TitleBarStyle.hidden;
+      window.setSize(const Size(1280, 800).toNative(), false);
+      window.minimumSize = const Size(960, 600).toNative();
+      window.center();
+      window.show();
+      window.maximize();
+      window.focus();
+    }
   }
 
   runApp(const SqliteApp());

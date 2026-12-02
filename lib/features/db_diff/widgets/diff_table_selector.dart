@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_chip.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -52,7 +52,10 @@ class DiffTableSelector extends StatelessWidget {
                 Tooltip(
                   message: 'Re-compare / Refresh Diff',
                   child: IconButton(
-                    icon: const AppSvgIcon(AppIcons.arrowClockwise, size: 14),
+                    icon: const PhosphorIcon(
+                      PhosphorIconsDuotone.arrowClockwise,
+                      size: 14,
+                    ),
                     visualDensity: VisualDensity.compact,
                     color: AppColors.neutral10,
                     onPressed: onRefresh,

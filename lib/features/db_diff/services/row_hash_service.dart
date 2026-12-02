@@ -3,27 +3,6 @@ import 'dart:typed_data';
 class RowHashService {
   RowHashService._();
 
-  static int hashRow(Map<String, dynamic> row, List<String> columns) {
-    var hash = 17;
-    for (final col in columns) {
-      final val = row[col];
-      hash = 37 * hash + _hashValue(val);
-    }
-    return hash;
-  }
-
-  static int _hashValue(dynamic value) {
-    if (value == null) return 0;
-    if (value is Uint8List) {
-      var blobHash = value.length;
-      for (var i = 0; i < value.length; i++) {
-        blobHash = (31 * blobHash + value[i]) & 0x7FFFFFFF;
-      }
-      return blobHash;
-    }
-    return value.hashCode;
-  }
-
   static String canonicalRowString(
     Map<String, dynamic> row,
     List<String> columns,

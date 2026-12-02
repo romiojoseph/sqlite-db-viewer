@@ -113,7 +113,8 @@ JsonImportResult importJsonWorker(JsonImportRequest request) {
     headerToKeyMap[h] = rawKey;
   }
 
-  // Infer column types
+  // Infer column types from a bounded sample
+  const inferenceSampleLimit = 500;
   final columnTypes = <String, String>{};
   for (final h in headers) {
     final rawKey = headerToKeyMap[h]!;
@@ -121,6 +122,7 @@ JsonImportResult importJsonWorker(JsonImportRequest request) {
     for (final rec in records) {
       if (rec.containsKey(rawKey) && rec[rawKey] != null) {
         values.add(rec[rawKey]);
+        if (values.length >= inferenceSampleLimit) break;
       }
     }
     columnTypes[h] = JsonImportService.inferSqliteType(values);

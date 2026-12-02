@@ -1,5 +1,5 @@
-import 'app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
@@ -92,7 +92,8 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
 
     final displayLabel = selectedItem?.label ?? widget.hintText ?? '';
 
-    final defaultTextStyle = widget.textStyle ??
+    final defaultTextStyle =
+        widget.textStyle ??
         AppTypography.caption.copyWith(
           color: selectedItem != null
               ? AppColors.neutral12
@@ -124,7 +125,8 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
               duration: const Duration(milliseconds: 150),
               width: widget.width,
               height: widget.height,
-              padding: widget.padding ??
+              padding:
+                  widget.padding ??
                   const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
               decoration: ShapeDecoration(
                 color: widget.fillColor ?? AppColors.neutral2,
@@ -143,7 +145,11 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
                     selectedItem!.customIcon!,
                     const SizedBox(width: AppSpacing.xs),
                   ] else if (selectedItem?.icon != null) ...[
-                    Icon(selectedItem!.icon, size: 14, color: AppColors.neutral10),
+                    Icon(
+                      selectedItem!.icon,
+                      size: 14,
+                      color: AppColors.neutral10,
+                    ),
                     const SizedBox(width: AppSpacing.xs),
                   ],
                   Flexible(
@@ -159,10 +165,12 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xxs),
-                  AppSvgIcon(
-                    AppIcons.caretDown,
+                  PhosphorIcon(
+                    PhosphorIconsBold.caretDown,
                     size: 13,
-                    color: _isHovered ? AppColors.neutral12 : AppColors.neutral9,
+                    color: _isHovered
+                        ? AppColors.neutral12
+                        : AppColors.neutral9,
                   ),
                 ],
               ),

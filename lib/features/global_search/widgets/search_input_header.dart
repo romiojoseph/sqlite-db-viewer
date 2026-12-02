@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_dropdown.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -44,8 +44,8 @@ class SearchInputHeader extends StatelessWidget {
                 child: AppTextField(
                   controller: controller,
                   hintText: 'Search across all tables & text columns...',
-                  customPrefixIcon: const AppSvgIcon(
-                    AppIcons.magnifyingGlass,
+                  customPrefixIcon: const PhosphorIcon(
+                    PhosphorIconsDuotone.magnifyingGlass,
                     size: 15,
                     color: AppColors.neutral9,
                   ),
@@ -57,8 +57,8 @@ class SearchInputHeader extends StatelessWidget {
                           onTap: () => controller.clear(),
                           child: const Padding(
                             padding: AppSpacing.paddingXxs,
-                            child: AppSvgIcon(
-                              AppIcons.x,
+                            child: PhosphorIcon(
+                              PhosphorIconsBold.x,
                               size: 14,
                               color: AppColors.neutral9,
                             ),
@@ -70,8 +70,8 @@ class SearchInputHeader extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               AppButton(
                 label: 'Search',
-                customIcon: const AppSvgIcon(
-                  AppIcons.magnifyingGlass,
+                customIcon: const PhosphorIcon(
+                  PhosphorIconsDuotone.magnifyingGlass,
                   size: 15,
                   color: AppColors.neutral12,
                 ),

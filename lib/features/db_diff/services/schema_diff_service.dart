@@ -30,6 +30,7 @@ class SchemaDiffService {
           existsInA: true,
           existsInB: false,
           isIdentical: false,
+          tableA: tableA,
           incompatibilityReason: 'Table exists only in Database A',
         );
         continue;
@@ -41,6 +42,7 @@ class SchemaDiffService {
           existsInA: false,
           existsInB: true,
           isIdentical: false,
+          tableB: tableB,
           incompatibilityReason: 'Table exists only in Database B',
         );
         continue;
@@ -155,6 +157,8 @@ class SchemaDiffService {
       existsInA: true,
       existsInB: true,
       isIdentical: isIdentical,
+      tableA: tableA,
+      tableB: tableB,
       addedColumns: addedColumns,
       removedColumns: removedColumns,
       modifiedColumns: modifiedColumns,

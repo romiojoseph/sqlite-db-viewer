@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -103,45 +103,52 @@ class _SearchResultsTableState extends State<SearchResultsTable> {
               ),
             ),
 
-            // Table Body Rows
+            // Table Body Rows — virtualized vertically so only visible
+            // matches are built, even when the search hit cap is 500.
             Expanded(
-              child: Scrollbar(
-                controller: _verticalController,
-                thumbVisibility: true,
-                child: Scrollbar(
-                  controller: _horizontalBodyController,
-                  thumbVisibility: true,
-                  notificationPredicate: (notif) => notif.depth == 1,
-                  child: SingleChildScrollView(
+              child: LayoutBuilder(
+                builder: (context, bodyConstraints) {
+                  final double bodyHeight = bodyConstraints.maxHeight.isFinite
+                      ? bodyConstraints.maxHeight
+                      : 400.0;
+
+                  return Scrollbar(
                     controller: _verticalController,
-                    child: SingleChildScrollView(
+                    thumbVisibility: true,
+                    child: Scrollbar(
                       controller: _horizontalBodyController,
-                      scrollDirection: Axis.horizontal,
-                      child: SizedBox(
-                        width: totalWidth,
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: widget.matches.length,
-                          itemBuilder: (context, index) {
-                            final match = widget.matches[index];
-                            return _SearchResultRow(
-                              index: index + 1,
-                              match: match,
-                              indexWidth: _indexWidth,
-                              tableWidth: _tableWidth,
-                              columnWidth: _columnWidth,
-                              rowIdWidth: _rowIdWidth,
-                              matchWidth: matchWidth,
-                              isEven: index.isEven,
-                              onNavigateToTable: widget.onNavigateToTable,
-                            );
-                          },
+                      thumbVisibility: true,
+                      notificationPredicate: (notif) => notif.depth == 1,
+                      child: SingleChildScrollView(
+                        controller: _horizontalBodyController,
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: totalWidth,
+                          height: bodyHeight,
+                          child: ListView.builder(
+                            controller: _verticalController,
+                            itemCount: widget.matches.length,
+                            addAutomaticKeepAlives: false,
+                            itemBuilder: (context, index) {
+                              final match = widget.matches[index];
+                              return _SearchResultRow(
+                                index: index + 1,
+                                match: match,
+                                indexWidth: _indexWidth,
+                                tableWidth: _tableWidth,
+                                columnWidth: _columnWidth,
+                                rowIdWidth: _rowIdWidth,
+                                matchWidth: matchWidth,
+                                isEven: index.isEven,
+                                onNavigateToTable: widget.onNavigateToTable,
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ],
@@ -317,8 +324,8 @@ class _SearchResultRowState extends State<_SearchResultRow> {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      const AppSvgIcon(
-                        AppIcons.arrowSquareOut,
+                      const PhosphorIcon(
+                        PhosphorIconsDuotone.arrowSquareOut,
                         size: 13,
                         color: AppColors.neutral8,
                       ),

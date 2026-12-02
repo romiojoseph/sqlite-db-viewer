@@ -20,6 +20,10 @@ class TableDataFetchRequest {
   final String? whereClause;
   final List<dynamic>? whereArgs;
 
+  /// Row count from the already-loaded schema metadata. Supplying it avoids a
+  /// redundant, full-table COUNT(*) on every unfiltered page change.
+  final int? knownTotalRows;
+
   const TableDataFetchRequest({
     required this.filePath,
     required this.tableName,
@@ -29,12 +33,13 @@ class TableDataFetchRequest {
     this.sortAscending = true,
     this.whereClause,
     this.whereArgs,
+    this.knownTotalRows,
   });
 }
 
 /// Top-level function — safe to call inside [compute] / [Isolate.run].
 QueryResult fetchTableDataInIsolate(TableDataFetchRequest req) {
-  final uri = SqlReadonlyGuard.toImmutableUri(req.filePath);
+  final uri = SqlReadonlyGuard.toReadOnlyUri(req.filePath);
   final db = sqlite3.open(uri, mode: OpenMode.readOnly, uri: true);
   final stopwatch = Stopwatch()..start();
   try {
@@ -63,7 +68,9 @@ QueryResult fetchTableDataInIsolate(TableDataFetchRequest req) {
       final rowList = <dynamic>[];
       for (var i = 0; i < columns.length; i++) {
         final val = row.values[i];
-        if (val is List<int>) {
+        if (val is Uint8List) {
+          rowList.add(val); // driver already returns a copy; don't copy again
+        } else if (val is List<int>) {
           rowList.add(Uint8List.fromList(val));
         } else {
           rowList.add(val);
@@ -84,16 +91,8 @@ QueryResult fetchTableDataInIsolate(TableDataFetchRequest req) {
               : null) ??
           rows.length;
     } else {
-      int? rowCount;
-      try {
-        final countResult = db.select(
-          'SELECT COUNT(*) AS total_count FROM "$escapedTable";',
-        );
-        if (countResult.isNotEmpty) {
-          rowCount = (countResult.first['total_count'] as num?)?.toInt();
-        }
-      } catch (_) {}
-      totalCount = rowCount ?? rows.length;
+      // Reuse the count from schema metadata; COUNT(*) is a full table scan.
+      totalCount = req.knownTotalRows ?? rows.length;
     }
 
     return QueryResult(
@@ -114,7 +113,7 @@ QueryResult fetchTableDataInIsolate(TableDataFetchRequest req) {
 /// Top-level function — safe to call inside [Isolate.run] because it opens
 /// its own DB handle rather than sharing the main-thread handle.
 List<DbTable> fetchTablesMetadataInIsolate(String filePath) {
-  final uri = SqlReadonlyGuard.toImmutableUri(filePath);
+  final uri = SqlReadonlyGuard.toReadOnlyUri(filePath);
   final db = sqlite3.open(uri, mode: OpenMode.readOnly, uri: true);
   try {
     const query = '''
@@ -154,14 +153,19 @@ List<DbTable> fetchTablesMetadataInIsolate(String filePath) {
       final fkResult = db.select('PRAGMA foreign_key_list("$escaped");');
       final foreignKeys = fkResult.map((r) => DbForeignKey.fromRow(r)).toList();
 
-      // row count
+      // Row count. Executing COUNT(*) on a view runs its whole definition
+      // (joins/aggregates), so only count real tables.
       int? rowCount;
-      try {
-        final countResult = db.select('SELECT COUNT(*) AS c FROM "$escaped";');
-        if (countResult.isNotEmpty) {
-          rowCount = (countResult.first['c'] as num?)?.toInt();
-        }
-      } catch (_) {}
+      if (type != 'view') {
+        try {
+          final countResult = db.select(
+            'SELECT COUNT(*) AS c FROM "$escaped";',
+          );
+          if (countResult.isNotEmpty) {
+            rowCount = (countResult.first['c'] as num?)?.toInt();
+          }
+        } catch (_) {}
+      }
 
       tables.add(
         DbTable(
@@ -181,17 +185,161 @@ List<DbTable> fetchTablesMetadataInIsolate(String filePath) {
   }
 }
 
+/// Request for running an arbitrary read-only query in a background isolate.
+class CustomQueryFetchRequest {
+  final String filePath;
+  final String sql;
+  final int maxRows;
+
+  const CustomQueryFetchRequest({
+    required this.filePath,
+    required this.sql,
+    this.maxRows = 50000,
+  });
+}
+
+/// Request for computing distinct column values in a background isolate.
+class DistinctValuesFetchRequest {
+  final String filePath;
+  final String tableName;
+  final String columnName;
+  final int limit;
+
+  const DistinctValuesFetchRequest({
+    required this.filePath,
+    required this.tableName,
+    required this.columnName,
+    this.limit = 300,
+  });
+}
+
+QueryResult executeQueryInIsolate(CustomQueryFetchRequest req) {
+  final uri = SqlReadonlyGuard.toReadOnlyUri(req.filePath);
+  final db = sqlite3.open(uri, mode: OpenMode.readOnly, uri: true);
+  try {
+    return _runReadOnlyQuery(db, req.sql, maxRows: req.maxRows);
+  } finally {
+    db.close();
+  }
+}
+
+List<DistinctColumnValue> fetchDistinctValuesInIsolate(
+  DistinctValuesFetchRequest req,
+) {
+  final uri = SqlReadonlyGuard.toReadOnlyUri(req.filePath);
+  final db = sqlite3.open(uri, mode: OpenMode.readOnly, uri: true);
+  try {
+    return _distinctValuesOn(
+      db,
+      req.tableName,
+      req.columnName,
+      limit: req.limit,
+    );
+  } finally {
+    db.close();
+  }
+}
+
+QueryResult _runReadOnlyQuery(
+  Database db,
+  String sqlQuery, {
+  int maxRows = 50000,
+}) {
+  final validation = SqlReadonlyGuard.validate(sqlQuery);
+  if (!validation.isValid) {
+    return QueryResult.failure(
+      validation.errorMessage ?? 'Query rejected by read-only guard',
+    );
+  }
+
+  final stopwatch = Stopwatch()..start();
+  try {
+    final stmt = db.prepare(sqlQuery);
+    try {
+      final cursor = stmt.selectCursor();
+      final columns = cursor.columnNames;
+      final rows = <List<dynamic>>[];
+      var isCapped = false;
+      while (cursor.moveNext()) {
+        if (rows.length >= maxRows) {
+          isCapped = true;
+          break;
+        }
+        final row = cursor.current;
+        final rowList = <dynamic>[];
+        for (var i = 0; i < columns.length; i++) {
+          final val = row.values[i];
+          if (val is Uint8List) {
+            rowList.add(val);
+          } else if (val is List<int>) {
+            rowList.add(Uint8List.fromList(val));
+          } else {
+            rowList.add(val);
+          }
+        }
+        rows.add(rowList);
+      }
+
+      stopwatch.stop();
+      return QueryResult(
+        columns: columns,
+        rows: rows,
+        executionDuration: stopwatch.elapsed,
+        totalRows: rows.length,
+        isSuccess: true,
+        isCapped: isCapped,
+        maxCap: maxRows,
+      );
+    } finally {
+      stmt.close();
+    }
+  } catch (e) {
+    stopwatch.stop();
+    return QueryResult.failure(e.toString(), duration: stopwatch.elapsed);
+  }
+}
+
+List<DistinctColumnValue> _distinctValuesOn(
+  Database db,
+  String tableName,
+  String columnName, {
+  int limit = 300,
+}) {
+  try {
+    final escapedTable = tableName.replaceAll('"', '""');
+    final escapedCol = columnName.replaceAll('"', '""');
+    final sql =
+        '''
+        SELECT "$escapedCol" AS val, COUNT(*) AS count
+        FROM "$escapedTable"
+        GROUP BY "$escapedCol"
+        ORDER BY count DESC, val ASC
+        LIMIT $limit;
+      ''';
+    final result = db.select(sql);
+    return result.map((row) {
+      final val = row['val'];
+      final count = (row['count'] as num?)?.toInt() ?? 0;
+      return DistinctColumnValue(value: val, count: count);
+    }).toList();
+  } catch (_) {
+    return [];
+  }
+}
+
 class SqliteService {
   Database? _db;
   String? _currentFilePath;
+  final Map<String, int> _rowCountCache = {};
 
   bool get isOpen => _db != null;
   String? get currentFilePath => _currentFilePath;
   Database? get db => _db;
 
-  void open(String filePath) {
+  void open(String filePath, {bool force = false}) {
+    if (!force && _db != null && _currentFilePath == filePath) return;
     close();
-    final uri = SqlReadonlyGuard.toImmutableUri(filePath);
+    final uri = SqlReadonlyGuard.toReadOnlyUri(filePath);
     _db = sqlite3.open(uri, mode: OpenMode.readOnly, uri: true);
     _currentFilePath = filePath;
   }
@@ -200,6 +348,7 @@ class SqliteService {
     _db?.close();
     _db = null;
     _currentFilePath = null;
+    _rowCountCache.clear();
   }
 
   List<DbTable> getTables() {
@@ -320,13 +469,18 @@ class SqliteService {
     final db = _db;
     if (db == null) return null;
 
+    final cached = _rowCountCache[tableName];
+    if (cached != null) return cached;
+
     try {
       final escaped = tableName.replaceAll('"', '""');
       final result = db.select(
         'SELECT COUNT(*) AS total_count FROM "$escaped";',
       );
       if (result.isNotEmpty) {
-        return (result.first['total_count'] as num?)?.toInt();
+        final count = (result.first['total_count'] as num?)?.toInt();
+        if (count != null) _rowCountCache[tableName] = count;
+        return count;
       }
     } catch (_) {
       return null;
@@ -422,7 +576,9 @@ class SqliteService {
         final rowList = <dynamic>[];
         for (var i = 0; i < columns.length; i++) {
           final val = row.values[i];
-          if (val is List<int>) {
+          if (val is Uint8List) {
+            rowList.add(val); // driver already returns a copy
+          } else if (val is List<int>) {
             rowList.add(Uint8List.fromList(val));
           } else {
             rowList.add(val);
@@ -466,27 +622,7 @@ class SqliteService {
   }) {
     final db = _db;
     if (db == null) return [];
-
-    try {
-      final escapedTable = tableName.replaceAll('"', '""');
-      final escapedCol = columnName.replaceAll('"', '""');
-      final sql =
-          '''
-        SELECT "$escapedCol" AS val, COUNT(*) AS count
-        FROM "$escapedTable"
-        GROUP BY "$escapedCol"
-        ORDER BY count DESC, val ASC
-        LIMIT $limit;
-      ''';
-      final result = db.select(sql);
-      return result.map((row) {
-        final val = row['val'];
-        final count = (row['count'] as num?)?.toInt() ?? 0;
-        return DistinctColumnValue(value: val, count: count);
-      }).toList();
-    } catch (_) {
-      return [];
-    }
+    return _distinctValuesOn(db, tableName, columnName, limit: limit);
   }
 
   QueryResult executeCustomQuery(String sqlQuery, {int maxRows = 50000}) {
@@ -494,57 +630,6 @@ class SqliteService {
     if (db == null) {
       return QueryResult.failure('No database is currently open');
     }
-
-    final validation = SqlReadonlyGuard.validate(sqlQuery);
-    if (!validation.isValid) {
-      return QueryResult.failure(
-        validation.errorMessage ?? 'Query rejected by read-only guard',
-      );
-    }
-
-    final stopwatch = Stopwatch()..start();
-    try {
-      final stmt = db.prepare(sqlQuery);
-      try {
-        final cursor = stmt.selectCursor();
-        final columns = cursor.columnNames;
-        final rows = <List<dynamic>>[];
-        var isCapped = false;
-        while (cursor.moveNext()) {
-          if (rows.length >= maxRows) {
-            isCapped = true;
-            break;
-          }
-          final row = cursor.current;
-          final rowList = <dynamic>[];
-          for (var i = 0; i < columns.length; i++) {
-            final val = row.values[i];
-            if (val is List<int>) {
-              rowList.add(Uint8List.fromList(val));
-            } else {
-              rowList.add(val);
-            }
-          }
-          rows.add(rowList);
-        }
-
-        stopwatch.stop();
-
-        return QueryResult(
-          columns: columns,
-          rows: rows,
-          executionDuration: stopwatch.elapsed,
-          totalRows: rows.length,
-          isSuccess: true,
-          isCapped: isCapped,
-          maxCap: maxRows,
-        );
-      } finally {
-        stmt.close();
-      }
-    } catch (e) {
-      stopwatch.stop();
-      return QueryResult.failure(e.toString(), duration: stopwatch.elapsed);
-    }
+    return _runReadOnlyQuery(db, sqlQuery, maxRows: maxRows);
   }
 }

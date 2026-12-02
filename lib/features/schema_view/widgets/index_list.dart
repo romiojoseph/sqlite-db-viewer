@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_index.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -47,8 +47,10 @@ class IndexList extends StatelessWidget {
           ),
           child: Row(
             children: [
-              AppSvgIcon(
-                item.unique ? AppIcons.key : AppIcons.treeStructure,
+              PhosphorIcon(
+                item.unique
+                    ? PhosphorIconsDuotone.key
+                    : PhosphorIconsDuotone.treeStructure,
                 size: 16,
                 color: AppColors.neutral8,
               ),

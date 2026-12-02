@@ -1,18 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
-import 'app_svg_icon.dart';
 
 class ErrorBanner extends StatelessWidget {
   final String message;
   final VoidCallback? onClose;
 
-  const ErrorBanner({
-    super.key,
-    required this.message,
-    this.onClose,
-  });
+  const ErrorBanner({super.key, required this.message, this.onClose});
 
   @override
   Widget build(BuildContext context) {
@@ -41,8 +37,8 @@ class ErrorBanner extends StatelessWidget {
               color: AppColors.error.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
-            child: const AppSvgIcon(
-              AppIcons.info,
+            child: const PhosphorIcon(
+              PhosphorIconsDuotone.info,
               size: 16,
               color: AppColors.error,
             ),
@@ -64,8 +60,8 @@ class ErrorBanner extends StatelessWidget {
               onTap: onClose,
               child: const Padding(
                 padding: EdgeInsets.all(AppSpacing.xxs),
-                child: AppSvgIcon(
-                  AppIcons.x,
+                child: PhosphorIcon(
+                  PhosphorIconsBold.x,
                   size: 14,
                   color: AppColors.neutral10,
                 ),

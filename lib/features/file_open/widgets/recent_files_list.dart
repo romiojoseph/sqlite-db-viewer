@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/extensions/string_extensions.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -74,8 +74,10 @@ class RecentFilesList extends StatelessWidget {
                     horizontal: AppSpacing.md,
                     vertical: AppSpacing.xs,
                   ),
-                  leading: AppSvgIcon(
-                    isSql ? AppIcons.fileSql : AppIcons.database,
+                  leading: PhosphorIcon(
+                    isSql
+                        ? PhosphorIconsDuotone.fileSql
+                        : PhosphorIconsDuotone.database,
                     size: 32,
                     color: AppColors.neutral7,
                   ),
@@ -94,8 +96,8 @@ class RecentFilesList extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   trailing: IconButton(
-                    icon: const AppSvgIcon(
-                      AppIcons.x,
+                    icon: const PhosphorIcon(
+                      PhosphorIconsBold.x,
                       size: 14,
                       color: AppColors.neutral9,
                     ),

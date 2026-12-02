@@ -74,7 +74,8 @@ CsvImportResult importCsvWorker(CsvImportRequest request) {
     headers.add(h);
   }
 
-  // Infer data types per column
+  // Infer data types per column from a bounded sample
+  const inferenceSampleLimit = 500;
   final columnTypes = <String, String>{};
   for (var i = 0; i < headers.length; i++) {
     final colName = headers[i];
@@ -84,6 +85,7 @@ CsvImportResult importCsvWorker(CsvImportRequest request) {
         final val = row[i].trim();
         if (val.isNotEmpty) {
           values.add(val);
+          if (values.length >= inferenceSampleLimit) break;
         }
       }
     }

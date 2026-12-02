@@ -1,5 +1,5 @@
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_index.dart';
 import '../../../data/models/db_sequence.dart';
 import '../../../data/models/db_trigger.dart';
@@ -40,8 +40,8 @@ class TriggerListItem extends StatelessWidget {
             child: Row(
               children: [
                 const SizedBox(width: AppSpacing.xs),
-                const AppSvgIcon(
-                  AppIcons.play,
+                const PhosphorIcon(
+                  PhosphorIconsFill.play,
                   size: 14,
                   color: AppColors.warning,
                 ),

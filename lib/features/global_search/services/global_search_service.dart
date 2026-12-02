@@ -23,7 +23,7 @@ class _SearchWorkerRequest {
 }
 
 SearchResult _searchWorker(_SearchWorkerRequest request) {
-  final uri = SqlReadonlyGuard.toImmutableUri(request.dbPath);
+  final uri = SqlReadonlyGuard.toReadOnlyUri(request.dbPath);
   final db = sqlite3.open(uri, mode: OpenMode.readOnly, uri: true);
   final stopwatch = Stopwatch()..start();
   final matches = <SearchMatch>[];

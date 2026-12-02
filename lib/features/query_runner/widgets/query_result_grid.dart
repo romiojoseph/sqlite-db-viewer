@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/query_result.dart';
 import '../../../data/services/csv_export_service.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../theme/app_colors.dart';
@@ -55,7 +55,7 @@ class QueryResultGrid extends StatelessWidget {
     final res = result;
     if (res == null) {
       return const EmptyState(
-        svgIcon: AppIcons.play,
+        svgIcon: PhosphorIconsFill.play,
         title: 'Run a Query',
         subtitle: 'Write a SELECT query above and press "Run" or Ctrl+Enter.',
       );
@@ -70,7 +70,7 @@ class QueryResultGrid extends StatelessWidget {
 
     if (res.columns.isEmpty) {
       return const EmptyState(
-        svgIcon: AppIcons.plusCircle,
+        svgIcon: PhosphorIconsDuotone.plusCircle,
         title: 'Query Completed',
         subtitle: 'Statement executed with no tabular output.',
       );
@@ -119,8 +119,8 @@ class QueryResultGrid extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const AppSvgIcon(
-                  AppIcons.info,
+                const PhosphorIcon(
+                  PhosphorIconsDuotone.info,
                   size: 14,
                   color: AppColors.warning,
                 ),

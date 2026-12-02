@@ -228,52 +228,55 @@ class SchemaExportService {
     return buffer.toString();
   }
 
+  static final List<(RegExp, String)> _keywordPatterns = [
+    'PRIMARY KEY',
+    'AUTOINCREMENT',
+    'NOT NULL',
+    'DEFAULT',
+    'FOREIGN KEY',
+    'REFERENCES',
+    'ON DELETE',
+    'ON UPDATE',
+    'CASCADE',
+    'SET NULL',
+    'SET DEFAULT',
+    'NO ACTION',
+    'RESTRICT',
+    'UNIQUE',
+    'CHECK',
+    'CREATE TABLE',
+    'CREATE TEMPORARY TABLE',
+    'CREATE TEMP TABLE',
+    'CREATE VIEW',
+    'CREATE TEMPORARY VIEW',
+    'CREATE TEMP VIEW',
+    'CREATE INDEX',
+    'CREATE UNIQUE INDEX',
+    'CREATE TRIGGER',
+    'IF NOT EXISTS',
+    'INTEGER',
+    'TEXT',
+    'REAL',
+    'BLOB',
+    'NUMERIC',
+    'VARCHAR',
+    'BOOLEAN',
+    'DATETIME',
+    'BIGINT',
+    'FLOAT',
+    'DOUBLE',
+  ]
+      .map(
+        (kw) => (
+          RegExp('\\b${kw.replaceAll(' ', '\\s+')}\\b', caseSensitive: false),
+          kw,
+        ),
+      )
+      .toList(growable: false);
+
   static String _replaceKeywordsInChunk(String text) {
     var result = text;
-    final keywords = [
-      'PRIMARY KEY',
-      'AUTOINCREMENT',
-      'NOT NULL',
-      'DEFAULT',
-      'FOREIGN KEY',
-      'REFERENCES',
-      'ON DELETE',
-      'ON UPDATE',
-      'CASCADE',
-      'SET NULL',
-      'SET DEFAULT',
-      'NO ACTION',
-      'RESTRICT',
-      'UNIQUE',
-      'CHECK',
-      'CREATE TABLE',
-      'CREATE TEMPORARY TABLE',
-      'CREATE TEMP TABLE',
-      'CREATE VIEW',
-      'CREATE TEMPORARY VIEW',
-      'CREATE TEMP VIEW',
-      'CREATE INDEX',
-      'CREATE UNIQUE INDEX',
-      'CREATE TRIGGER',
-      'IF NOT EXISTS',
-      'INTEGER',
-      'TEXT',
-      'REAL',
-      'BLOB',
-      'NUMERIC',
-      'VARCHAR',
-      'BOOLEAN',
-      'DATETIME',
-      'BIGINT',
-      'FLOAT',
-      'DOUBLE',
-    ];
-
-    for (final kw in keywords) {
-      final pattern = RegExp(
-        '\\b${kw.replaceAll(' ', '\\s+')}\\b',
-        caseSensitive: false,
-      );
+    for (final (pattern, kw) in _keywordPatterns) {
       result = result.replaceAllMapped(pattern, (_) => kw);
     }
     return result;

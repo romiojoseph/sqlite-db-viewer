@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_index.dart';
 import '../../../data/models/db_sequence.dart';
 import '../../../data/models/db_table.dart';
 import '../../../data/models/db_trigger.dart';
 import '../../../shared/widgets/app_menu.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -60,6 +63,7 @@ class TableSidebar extends StatefulWidget {
 class _TableSidebarState extends State<TableSidebar> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  Timer? _filterDebounce;
   String _filterQuery = '';
 
   // By default, database explorer is active and panel is open
@@ -73,8 +77,17 @@ class _TableSidebarState extends State<TableSidebar> {
   bool _sequencesExpanded = false;
   bool _triggersExpanded = false;
 
+  void _onFilterChanged(String value) {
+    _filterDebounce?.cancel();
+    _filterDebounce = Timer(const Duration(milliseconds: 180), () {
+      if (!mounted) return;
+      setState(() => _filterQuery = value);
+    });
+  }
+
   @override
   void dispose() {
+    _filterDebounce?.cancel();
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -98,8 +111,8 @@ class _TableSidebarState extends State<TableSidebar> {
             label: 'Import CSV File',
             customIcon: const Padding(
               padding: EdgeInsets.only(right: AppSpacing.sm),
-              child: AppSvgIcon(
-                AppIcons.table,
+              child: PhosphorIcon(
+                PhosphorIconsDuotone.table,
                 size: 16,
                 color: AppColors.neutral8,
               ),
@@ -112,8 +125,8 @@ class _TableSidebarState extends State<TableSidebar> {
             label: 'Import JSON File',
             customIcon: const Padding(
               padding: EdgeInsets.only(right: AppSpacing.sm),
-              child: AppSvgIcon(
-                AppIcons.bracketsCurly,
+              child: PhosphorIcon(
+                PhosphorIconsDuotone.bracketsCurly,
                 size: 16,
                 color: AppColors.neutral8,
               ),
@@ -218,10 +231,17 @@ class _TableSidebarState extends State<TableSidebar> {
           ),
           child: Column(
             children: [
+              const SizedBox(height: AppSpacing.xxxs),
+              Text(
+                '1.2.0',
+                style: AppTypography.tagline.copyWith(
+                  color: AppColors.neutral7,
+                ),
+              ),
               const SizedBox(height: AppSpacing.xs),
               // 1. Database Explorer (Active by default)
               _ActivityBarIcon(
-                svgIcon: AppIcons.database,
+                svgIcon: PhosphorIconsDuotone.database,
                 tooltip: 'Database Explorer',
                 isActive:
                     _activeSection == SidebarActiveSection.database &&
@@ -232,7 +252,7 @@ class _TableSidebarState extends State<TableSidebar> {
               const SizedBox(height: AppSpacing.xxs),
               // 2. Search Database (Full-Text)
               _ActivityBarIcon(
-                svgIcon: AppIcons.listMagnifyingGlass,
+                svgIcon: PhosphorIconsDuotone.listMagnifyingGlass,
                 tooltip: 'Search Database (Full-Text)',
                 isActive: false,
                 onTap: widget.onOpenGlobalSearch,
@@ -240,7 +260,7 @@ class _TableSidebarState extends State<TableSidebar> {
               const SizedBox(height: AppSpacing.xxs),
               // 4. Schema Graph (ERD)
               _ActivityBarIcon(
-                svgIcon: AppIcons.graph,
+                svgIcon: PhosphorIconsDuotone.graph,
                 tooltip: 'Schema Graph (ERD)',
                 isActive: false,
                 onTap: widget.onOpenSchemaGraph,
@@ -248,7 +268,7 @@ class _TableSidebarState extends State<TableSidebar> {
               const SizedBox(height: AppSpacing.xxs),
               // 5. Compare Databases (Diff)
               _ActivityBarIcon(
-                svgIcon: AppIcons.splitHorizontal,
+                svgIcon: PhosphorIconsDuotone.splitHorizontal,
                 tooltip: 'Compare Databases (Diff)',
                 isActive: false,
                 onTap: widget.onOpenDiffChecker,
@@ -256,7 +276,7 @@ class _TableSidebarState extends State<TableSidebar> {
               const SizedBox(height: AppSpacing.xxs),
               // 6. New SQL Query
               _ActivityBarIcon(
-                svgIcon: AppIcons.terminalWindow,
+                svgIcon: PhosphorIconsDuotone.terminalWindow,
                 tooltip: 'New SQL Query',
                 isActive: false,
                 onTap: widget.onNewQueryTab,
@@ -267,7 +287,7 @@ class _TableSidebarState extends State<TableSidebar> {
                   widget.onImportJson != null) ...[
                 Builder(
                   builder: (ctx) => _ActivityBarIcon(
-                    svgIcon: AppIcons.plus,
+                    svgIcon: PhosphorIconsBold.plus,
                     tooltip: 'Import Table (CSV / JSON)',
                     isActive: false,
                     onTap: () => _openImportMenu(ctx),
@@ -278,7 +298,7 @@ class _TableSidebarState extends State<TableSidebar> {
               // Full Schema DDL
               if (widget.onOpenCompleteSchema != null) ...[
                 _ActivityBarIcon(
-                  svgIcon: AppIcons.fileSql,
+                  svgIcon: PhosphorIconsDuotone.fileSql,
                   tooltip: 'Full Schema DDL (SQL)',
                   isActive: false,
                   onTap: widget.onOpenCompleteSchema!,
@@ -287,7 +307,7 @@ class _TableSidebarState extends State<TableSidebar> {
               ],
               // Export All
               _ActivityBarIcon(
-                svgIcon: AppIcons.export,
+                svgIcon: PhosphorIconsDuotone.export,
                 tooltip: 'Export All (Zipped CSV)',
                 isActive: false,
                 onTap: widget.onExportAllZipped,
@@ -295,12 +315,36 @@ class _TableSidebarState extends State<TableSidebar> {
               const SizedBox(height: AppSpacing.xxs),
               // Database Info
               _ActivityBarIcon(
-                svgIcon: AppIcons.info,
+                svgIcon: PhosphorIconsDuotone.info,
                 tooltip: 'Database File Information',
                 isActive: false,
                 onTap: widget.onOpenDatabaseInfo,
               ),
               const Spacer(),
+              _ActivityBarIcon(
+                svgIcon: PhosphorIconsDuotone.gitCommit,
+                tooltip: 'GitHub Repo for Releases',
+                isActive: false,
+                onTap: () {
+                  const url =
+                      'https://github.com/romiojoseph/sqlite-db-viewer/';
+                  if (Platform.isWindows) {
+                    Process.run('cmd', ['/c', 'start', '', url]);
+                  } else if (Platform.isMacOS) {
+                    Process.run('open', [url]);
+                  } else if (Platform.isLinux) {
+                    Process.run('xdg-open', [url]);
+                  }
+                },
+              ),
+              const SizedBox(height: AppSpacing.xxxs),
+              Text(
+                '1.2.0',
+                style: AppTypography.tagline.copyWith(
+                  color: AppColors.neutral7,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
             ],
           ),
         ),
@@ -325,8 +369,9 @@ class _TableSidebarState extends State<TableSidebar> {
                   ),
                   child: TableSearchField(
                     controller: _searchController,
-                    onChanged: (val) => setState(() => _filterQuery = val),
+                    onChanged: _onFilterChanged,
                     onClear: () {
+                      _filterDebounce?.cancel();
                       _searchController.clear();
                       setState(() => _filterQuery = '');
                     },
@@ -370,8 +415,8 @@ class _TableSidebarState extends State<TableSidebar> {
                                               4.0,
                                             ),
                                           ),
-                                          child: const AppSvgIcon(
-                                            AppIcons.plus,
+                                          child: const PhosphorIcon(
+                                            PhosphorIconsBold.plus,
                                             size: 14,
                                             color: AppColors.neutral8,
                                           ),
@@ -383,16 +428,21 @@ class _TableSidebarState extends State<TableSidebar> {
                             onToggle: () => setState(
                               () => _tablesExpanded = !_tablesExpanded,
                             ),
-                            children: filteredTables
-                                .map(
-                                  (table) => TableListItem(
-                                    table: table,
-                                    isSelected:
-                                        widget.selectedTableName == table.name,
-                                    onTap: () => widget.onTableSelected(table),
-                                  ),
-                                )
-                                .toList(),
+                            children: isTablesOpen
+                                ? filteredTables
+                                      .map(
+                                        (table) => TableListItem(
+                                          key: ValueKey('table:${table.name}'),
+                                          table: table,
+                                          isSelected:
+                                              widget.selectedTableName ==
+                                              table.name,
+                                          onTap: () =>
+                                              widget.onTableSelected(table),
+                                        ),
+                                      )
+                                      .toList()
+                                : const <Widget>[],
                           ),
 
                           const Divider(height: 1, color: AppColors.neutral4),
@@ -405,16 +455,21 @@ class _TableSidebarState extends State<TableSidebar> {
                             onToggle: () => setState(
                               () => _viewsExpanded = !_viewsExpanded,
                             ),
-                            children: filteredViews
-                                .map(
-                                  (view) => TableListItem(
-                                    table: view,
-                                    isSelected:
-                                        widget.selectedTableName == view.name,
-                                    onTap: () => widget.onTableSelected(view),
-                                  ),
-                                )
-                                .toList(),
+                            children: isViewsOpen
+                                ? filteredViews
+                                      .map(
+                                        (view) => TableListItem(
+                                          key: ValueKey('view:${view.name}'),
+                                          table: view,
+                                          isSelected:
+                                              widget.selectedTableName ==
+                                              view.name,
+                                          onTap: () =>
+                                              widget.onTableSelected(view),
+                                        ),
+                                      )
+                                      .toList()
+                                : const <Widget>[],
                           ),
 
                           const Divider(height: 1, color: AppColors.neutral4),
@@ -427,14 +482,19 @@ class _TableSidebarState extends State<TableSidebar> {
                             onToggle: () => setState(
                               () => _indexesExpanded = !_indexesExpanded,
                             ),
-                            children: filteredIndexes
-                                .map(
-                                  (item) => IndexListItem(
-                                    index: item.index,
-                                    tableName: item.tableName,
-                                  ),
-                                )
-                                .toList(),
+                            children: isIndexesOpen
+                                ? filteredIndexes
+                                      .map(
+                                        (item) => IndexListItem(
+                                          key: ValueKey(
+                                            'index:${item.tableName}.${item.index.name}',
+                                          ),
+                                          index: item.index,
+                                          tableName: item.tableName,
+                                        ),
+                                      )
+                                      .toList()
+                                : const <Widget>[],
                           ),
 
                           const Divider(height: 1, color: AppColors.neutral4),
@@ -447,9 +507,16 @@ class _TableSidebarState extends State<TableSidebar> {
                             onToggle: () => setState(
                               () => _sequencesExpanded = !_sequencesExpanded,
                             ),
-                            children: filteredSequences
-                                .map((seq) => SequenceListItem(sequence: seq))
-                                .toList(),
+                            children: isSequencesOpen
+                                ? filteredSequences
+                                      .map(
+                                        (seq) => SequenceListItem(
+                                          key: ValueKey('sequence:${seq.name}'),
+                                          sequence: seq,
+                                        ),
+                                      )
+                                      .toList()
+                                : const <Widget>[],
                           ),
 
                           const Divider(height: 1, color: AppColors.neutral4),
@@ -462,9 +529,18 @@ class _TableSidebarState extends State<TableSidebar> {
                             onToggle: () => setState(
                               () => _triggersExpanded = !_triggersExpanded,
                             ),
-                            children: filteredTriggers
-                                .map((trg) => TriggerListItem(trigger: trg))
-                                .toList(),
+                            children: isTriggersOpen
+                                ? filteredTriggers
+                                      .map(
+                                        (trg) => TriggerListItem(
+                                          key: ValueKey(
+                                            'trigger:${trg.tableName}.${trg.name}',
+                                          ),
+                                          trigger: trg,
+                                        ),
+                                      )
+                                      .toList()
+                                : const <Widget>[],
                           ),
 
                           if (!hasAnyMatch)
@@ -480,6 +556,13 @@ class _TableSidebarState extends State<TableSidebar> {
                               ),
                             ),
 
+                          const SizedBox(height: AppSpacing.xxxs),
+                          Text(
+                            '1.2.0',
+                            style: AppTypography.tagline.copyWith(
+                              color: AppColors.neutral7,
+                            ),
+                          ),
                           const SizedBox(height: AppSpacing.xs),
                         ],
                       ),
@@ -496,7 +579,7 @@ class _TableSidebarState extends State<TableSidebar> {
 
 class _ActivityBarIcon extends StatefulWidget {
   final IconData? icon;
-  final String? svgIcon;
+  final Object? svgIcon;
   final String tooltip;
   final bool isActive;
   final VoidCallback onTap;
@@ -524,7 +607,7 @@ class _ActivityBarIconState extends State<_ActivityBarIcon> {
         : (_isHovered ? AppColors.neutral12 : AppColors.neutral10);
 
     final Widget iconWidget = widget.svgIcon != null
-        ? AppSvgIcon(widget.svgIcon!, size: 19, color: color)
+        ? PhosphorIcon(widget.svgIcon!, size: 19, color: color)
         : Icon(widget.icon!, size: 19, color: color);
 
     return Tooltip(

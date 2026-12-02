@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
@@ -53,7 +53,11 @@ class AppAnimations {
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get darkTheme {
+  // Built once: GoogleFonts.googleSansTextTheme() may otherwise perform a
+  // runtime font fetch, and this getter is read twice by MaterialApp.
+  static final ThemeData darkTheme = _buildDarkTheme();
+
+  static ThemeData _buildDarkTheme() {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
@@ -96,6 +100,18 @@ class AppTheme {
         ),
       ),
       textTheme: GoogleFonts.googleSansTextTheme(),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.neutral3,
+        contentTextStyle: AppTypography.body.copyWith(
+          color: AppColors.neutral12,
+        ),
+        actionTextColor: AppColors.neutral10,
+        behavior: SnackBarBehavior.floating,
+        shape: ContinuousRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.neutral5, width: 1),
+        ),
+      ),
       colorScheme: const ColorScheme.dark(
         primary: AppColors.primary9,
         onPrimary: AppColors.neutral12,

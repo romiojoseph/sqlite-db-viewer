@@ -1,7 +1,9 @@
 import 'package:file_picker/file_picker.dart';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../core/constants/app_constants.dart';
 import '../core/extensions/string_extensions.dart';
 import '../data/models/column_filter.dart';
@@ -26,7 +28,7 @@ import '../features/tabs/models/app_tab.dart';
 import '../features/tabs/widgets/query_tab_bar.dart';
 import '../shared/widgets/app_button.dart';
 import '../shared/widgets/app_dialog.dart';
-import '../shared/widgets/app_svg_icon.dart';
+import '../shared/widgets/app_toast.dart';
 import '../shared/widgets/empty_state.dart';
 import '../shared/widgets/error_banner.dart';
 import '../shared/widgets/loading_indicator.dart';
@@ -71,6 +73,7 @@ class _DatabaseViewState extends State<DatabaseView> {
   final Map<String, String?> _tableSortColumn = {};
   final Map<String, bool> _tableSortAscending = {};
   final Map<String, List<ColumnFilter>> _tableFilters = {};
+  final Map<String, bool> _tableFilterMatchAll = {};
   final Map<String, bool> _tableLoading = {};
 
   final Map<String, TextEditingController> _queryControllers = {};
@@ -115,11 +118,11 @@ class _DatabaseViewState extends State<DatabaseView> {
     try {
       final filePath = widget.dbPath;
       final tables = await compute(fetchTablesMetadataInIsolate, filePath);
-      widget.sqliteService.open(filePath);
+      if (!mounted) return;
+      // The service handle is opened once by _SqliteAppState; no reopen here.
       final triggers = widget.sqliteService.getTriggers();
       final sequences = widget.sqliteService.getSequences();
 
-      if (!mounted) return;
       setState(() {
         _tables = tables;
         _triggers = triggers;
@@ -150,11 +153,11 @@ class _DatabaseViewState extends State<DatabaseView> {
     try {
       final filePath = widget.dbPath;
       final tables = await compute(fetchTablesMetadataInIsolate, filePath);
-      widget.sqliteService.open(filePath);
+      if (!mounted) return;
+      // The service handle is opened once by _SqliteAppState; no reopen here.
       final triggers = widget.sqliteService.getTriggers();
       final sequences = widget.sqliteService.getSequences();
 
-      if (!mounted) return;
       setState(() {
         _tables = tables;
         _triggers = triggers;
@@ -324,8 +327,10 @@ class _DatabaseViewState extends State<DatabaseView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Exported all tables to $path'),
-          backgroundColor: AppColors.neutral3,
-          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: 'Open Folder',
+            onPressed: () => Process.run('explorer.exe', ['/select,', path]),
+          ),
         ),
       );
     }
@@ -390,14 +395,9 @@ class _DatabaseViewState extends State<DatabaseView> {
     final sortCol = _tableSortColumn[tableName];
     final sortAsc = _tableSortAscending[tableName] ?? true;
     final filters = _tableFilters[tableName] ?? [];
-
-    final sqlConditions = filters.map((f) => f.toSql()).toList();
-    final whereClause = sqlConditions.isNotEmpty
-        ? sqlConditions.map((c) => c.clause).join(' AND ')
-        : null;
-    final whereArgs = sqlConditions.isNotEmpty
-        ? sqlConditions.expand((c) => c.args).toList()
-        : null;
+    final combined = ColumnFilter.combineFilters(filters);
+    final whereClause = filters.isNotEmpty ? combined.clause : null;
+    final whereArgs = filters.isNotEmpty ? combined.args : null;
 
     setState(() {
       _tableLoading[tableName] = true;
@@ -413,6 +413,7 @@ class _DatabaseViewState extends State<DatabaseView> {
         sortAscending: sortAsc,
         whereClause: whereClause,
         whereArgs: whereArgs,
+        knownTotalRows: _findTable(tableName)?.rowCount,
       );
 
       final result = await compute(fetchTableDataInIsolate, req);
@@ -488,6 +489,14 @@ class _DatabaseViewState extends State<DatabaseView> {
     _loadTableData(tableName);
   }
 
+  void _handleTableFilterMatchAllChanged(String tableName, bool matchAll) {
+    setState(() {
+      _tableFilterMatchAll[tableName] = matchAll;
+      _tableCurrentPage[tableName] = 0;
+    });
+    _loadTableData(tableName);
+  }
+
   void _handleTablePageChange(String tableName, int newPage) {
     setState(() {
       _tableCurrentPage[tableName] = newPage;
@@ -503,7 +512,7 @@ class _DatabaseViewState extends State<DatabaseView> {
     _loadTableData(tableName);
   }
 
-  void _executeQuery(String tabId) {
+  Future<void> _executeQuery(String tabId) async {
     final controller = _queryControllers[tabId];
     if (controller == null) return;
 
@@ -515,8 +524,17 @@ class _DatabaseViewState extends State<DatabaseView> {
       _queryCurrentPage[tabId] = 0;
     });
 
-    final result = widget.sqliteService.executeCustomQuery(sql);
+    QueryResult result;
+    try {
+      result = await compute(
+        executeQueryInIsolate,
+        CustomQueryFetchRequest(filePath: widget.dbPath, sql: sql),
+      );
+    } catch (e) {
+      result = QueryResult.failure(e.toString());
+    }
 
+    if (!mounted) return;
     setState(() {
       _queryResults[tabId] = result;
       _queryExecuting[tabId] = false;
@@ -765,8 +783,8 @@ class _DatabaseViewState extends State<DatabaseView> {
                   ),
                   const SizedBox(width: AppSpacing.lg),
                   AppButton(
-                    customIcon: const AppSvgIcon(
-                      AppIcons.arrowClockwise,
+                    customIcon: const PhosphorIcon(
+                      PhosphorIconsDuotone.arrowClockwise,
                       size: 14,
                     ),
                     variant: AppButtonVariant.ghost,
@@ -776,7 +794,10 @@ class _DatabaseViewState extends State<DatabaseView> {
                   ),
                   const SizedBox(width: AppSpacing.xxs),
                   AppButton(
-                    customIcon: const AppSvgIcon(AppIcons.x, size: 14),
+                    customIcon: const PhosphorIcon(
+                      PhosphorIconsBold.x,
+                      size: 14,
+                    ),
                     variant: AppButtonVariant.ghost,
                     size: AppButtonSize.small,
                     tooltip: 'Close Database',
@@ -846,7 +867,7 @@ class _DatabaseViewState extends State<DatabaseView> {
   Widget _buildMainContent(AppTab? active) {
     if (active == null) {
       return const EmptyState(
-        svgIcon: AppIcons.cards,
+        svgIcon: PhosphorIconsBold.cards,
         title: 'No Tabs Open',
         subtitle:
             'Select a table from the sidebar or click "New SQL Query" to start.',
@@ -894,14 +915,9 @@ class _DatabaseViewState extends State<DatabaseView> {
     final sortCol = _tableSortColumn[tableName];
     final sortAsc = _tableSortAscending[tableName] ?? true;
     final filters = _tableFilters[tableName] ?? [];
-
-    final sqlConditions = filters.map((f) => f.toSql()).toList();
-    final whereClause = sqlConditions.isNotEmpty
-        ? sqlConditions.map((c) => c.clause).join(' AND ')
-        : null;
-    final whereArgs = sqlConditions.isNotEmpty
-        ? sqlConditions.expand((c) => c.args).toList()
-        : null;
+    final combined = ColumnFilter.combineFilters(filters);
+    final whereClause = filters.isNotEmpty ? combined.clause : null;
+    final whereArgs = filters.isNotEmpty ? combined.args : null;
 
     try {
       final exportPath = await CsvExportService.exportTableToFile(
@@ -918,8 +934,11 @@ class _DatabaseViewState extends State<DatabaseView> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Exported $tableName to $exportPath'),
-            backgroundColor: AppColors.neutral3,
-            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: 'Open Folder',
+              onPressed: () =>
+                  Process.run('explorer.exe', ['/select,', exportPath]),
+            ),
           ),
         );
       }
@@ -949,25 +968,27 @@ class _DatabaseViewState extends State<DatabaseView> {
 
     if (cachedResult == null) {
       return const EmptyState(
-        svgIcon: AppIcons.table,
+        svgIcon: PhosphorIconsDuotone.table,
         title: 'No Data Loaded',
         subtitle: 'Click to load table records.',
       );
     }
 
-    if (!cachedResult.isSuccess && cachedResult.error != null) {
+    if (!cachedResult.isSuccess) {
       return Padding(
         padding: AppSpacing.paddingLg,
-        child: ErrorBanner(message: cachedResult.error!),
+        child: ErrorBanner(message: cachedResult.error ?? 'Unknown error'),
       );
     }
 
     final currentPage = _tableCurrentPage[tableName] ?? 0;
     final pageSize = _tablePageSize[tableName] ?? AppConstants.defaultPageSize;
-    final totalRows = table?.rowCount ?? cachedResult.totalRows;
     final sortCol = _tableSortColumn[tableName];
     final sortAsc = _tableSortAscending[tableName] ?? true;
     final filters = _tableFilters[tableName] ?? [];
+    final totalRows = filters.isNotEmpty
+        ? cachedResult.totalRows
+        : (table?.rowCount ?? cachedResult.totalRows);
 
     return PaginatedDataGrid(
       result: cachedResult,
@@ -977,6 +998,9 @@ class _DatabaseViewState extends State<DatabaseView> {
       sortColumn: sortCol,
       sortAscending: sortAsc,
       filters: filters,
+      matchAllFilters: _tableFilterMatchAll[tableName] ?? true,
+      onMatchAllFiltersChanged: (val) =>
+          _handleTableFilterMatchAllChanged(tableName, val),
       onPageChanged: (newPage) => _handleTablePageChange(tableName, newPage),
       onPageSizeChanged: (newSize) =>
           _handleTablePageSizeChange(tableName, newSize),
@@ -986,25 +1010,111 @@ class _DatabaseViewState extends State<DatabaseView> {
       onClearSort: () => _handleTableClearSort(tableName),
       onFiltersChanged: (newFilters) =>
           _handleTableFiltersChanged(tableName, newFilters),
-      onFetchDistinctValues: (col) async =>
-          widget.sqliteService.getDistinctColumnValues(tableName, col),
+      onFetchDistinctValues: (col) {
+        final rowCount = _findTable(tableName)?.rowCount ?? 0;
+        // For small tables the shared handle is cheaper than spawning an
+        // isolate; for large tables GROUP BY must run off the UI thread.
+        if (rowCount <= 5000) {
+          return Future.value(
+            widget.sqliteService.getDistinctColumnValues(tableName, col),
+          );
+        }
+        return compute(
+          fetchDistinctValuesInIsolate,
+          DistinctValuesFetchRequest(
+            filePath: widget.dbPath,
+            tableName: tableName,
+            columnName: col,
+          ),
+        );
+      },
       exportDefaultName: '$tableName.csv',
       onExportCsv: () => _handleExportTableCsv(tableName),
-      trailingHeaderAction: AppButton(
-        label: 'View Schema',
-        customIcon: const AppSvgIcon(AppIcons.fileSql, size: 14),
-        variant: AppButtonVariant.outline,
-        size: AppButtonSize.small,
-        onPressed: () => _openSchemaTab(tableName),
+      trailingHeaderAction: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppButton(
+            label: 'Copy SQL',
+            customIcon: const PhosphorIcon(PhosphorIconsDuotone.copy, size: 14),
+            variant: AppButtonVariant.outline,
+            size: AppButtonSize.small,
+            onPressed: () {
+              final sql = _buildCopyableTableSql(tableName);
+              Clipboard.setData(ClipboardData(text: sql));
+              AppToast.show(
+                context,
+                message: 'SQL query copied to clipboard',
+                type: AppToastType.success,
+              );
+            },
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          AppButton(
+            label: 'View Schema',
+            customIcon: const PhosphorIcon(
+              PhosphorIconsDuotone.fileSql,
+              size: 14,
+            ),
+            variant: AppButtonVariant.outline,
+            size: AppButtonSize.small,
+            onPressed: () => _openSchemaTab(tableName),
+          ),
+        ],
       ),
     );
+  }
+
+  String _buildCopyableTableSql(String tableName) {
+    final page = _tableCurrentPage[tableName] ?? 0;
+    final size = _tablePageSize[tableName] ?? AppConstants.defaultPageSize;
+    final sortCol = _tableSortColumn[tableName];
+    final sortAsc = _tableSortAscending[tableName] ?? true;
+    final filters = _tableFilters[tableName] ?? [];
+
+    final escapedTable = tableName.replaceAll('"', '""');
+    var sql = 'SELECT * FROM "$escapedTable"';
+
+    if (filters.isNotEmpty) {
+      final combined = ColumnFilter.combineFilters(filters);
+      final rawWhere = combined.clause;
+      final args = combined.args;
+      var argIndex = 0;
+      final resolvedWhere = rawWhere.replaceAllMapped(RegExp(r'"[^"]*"|\?'), (
+        match,
+      ) {
+        final token = match.group(0)!;
+        if (token.startsWith('"')) return token;
+        if (argIndex >= args.length) return '?';
+        final arg = args[argIndex++];
+        if (arg == null) return 'NULL';
+        if (arg is bool) return arg ? '1' : '0';
+        if (arg is num) return arg.toString();
+        if (arg is Uint8List) {
+          final hex = arg
+              .map((b) => b.toRadixString(16).padLeft(2, '0'))
+              .join();
+          return "X'$hex'";
+        }
+        return "'${arg.toString().replaceAll("'", "''")}'";
+      });
+      sql += ' WHERE $resolvedWhere';
+    }
+
+    if (sortCol != null && sortCol.isNotEmpty) {
+      final escapedSort = sortCol.replaceAll('"', '""');
+      final direction = sortAsc ? 'ASC' : 'DESC';
+      sql += ' ORDER BY "$escapedSort" $direction';
+    }
+
+    sql += ' LIMIT $size OFFSET ${page * size};';
+    return sql;
   }
 
   Widget _buildTableSchemaView(String tableName) {
     final table = _findTable(tableName);
     if (table == null) {
       return const EmptyState(
-        svgIcon: AppIcons.fileSql,
+        svgIcon: PhosphorIconsDuotone.fileSql,
         title: 'Schema Not Found',
         subtitle: 'Table definition could not be located.',
       );

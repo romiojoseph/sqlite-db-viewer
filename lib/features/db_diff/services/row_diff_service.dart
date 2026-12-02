@@ -18,6 +18,7 @@ class RowDiffService {
     String tableName,
     SchemaDiffResult schemaDiff, {
     DbTable? tableA,
+    DbTable? tableB,
     int maxDetailCap = 500,
     int maxNoPkRowsCap = 50000,
   }) async {
@@ -36,16 +37,6 @@ class RowDiffService {
         status: TableDiffStatus.onlyInA,
         schemaDiff: schemaDiff,
         statusMessage: 'Table exists only in Database A',
-      );
-    }
-
-    if (!schemaDiff.isIdentical) {
-      return TableDiffResult(
-        tableName: tableName,
-        status: TableDiffStatus.schemaChanged,
-        schemaDiff: schemaDiff,
-        statusMessage:
-            'Schema structure mismatch; row-level comparison skipped',
       );
     }
 
@@ -77,11 +68,42 @@ class RowDiffService {
       );
     }
 
-    final pkCols = resolvedTableA.columns
+    var pkCols = resolvedTableA.columns
         .where((c) => c.isPrimaryKey)
         .map((c) => c.name)
         .toList();
-    final allColumns = resolvedTableA.columns.map((c) => c.name).toList();
+    var allColumns = resolvedTableA.columns.map((c) => c.name).toList();
+
+    if (!schemaDiff.isIdentical) {
+      // Use the metadata snapshot captured once per comparison instead of
+      // rescanning the whole schema (with a COUNT(*) per table) for every table.
+      final resolvedTableB =
+          tableB ??
+          serviceB.getTables().cast<DbTable?>().firstWhere(
+            (t) => t?.name == tableName,
+            orElse: () => null,
+          );
+      if (resolvedTableB != null) {
+        final colsB = resolvedTableB.columns.map((c) => c.name).toSet();
+        allColumns = allColumns.where(colsB.contains).toList();
+        final pkColsB = resolvedTableB.columns
+            .where((c) => c.isPrimaryKey)
+            .map((c) => c.name)
+            .toSet();
+        if (pkCols.length != pkColsB.length ||
+            !pkCols.every(pkColsB.contains)) {
+          pkCols = [];
+        }
+      }
+      if (allColumns.isEmpty) {
+        return TableDiffResult(
+          tableName: tableName,
+          status: TableDiffStatus.schemaChanged,
+          schemaDiff: schemaDiff,
+          statusMessage: 'No common columns; row-level comparison skipped',
+        );
+      }
+    }
 
     final escapedTable = tableName.replaceAll('"', '""');
     final countA = _getRowCount(dbA, escapedTable);
@@ -230,6 +252,8 @@ class RowDiffService {
     var modifiedCount = 0;
 
     for (final key in removedKeys) {
+      // Stop allocating detail rows at the cap; counters below stay exact.
+      if (allDiffs.length >= maxDetailCap) break;
       final rowA = mapA[key]!;
       allDiffs.add(
         RowDiff(
@@ -241,6 +265,7 @@ class RowDiffService {
     }
 
     for (final key in addedKeys) {
+      if (allDiffs.length >= maxDetailCap) break;
       final rowB = mapB[key]!;
       allDiffs.add(
         RowDiff(
@@ -274,24 +299,24 @@ class RowDiffService {
 
       if (columnDiffs.isNotEmpty) {
         modifiedCount++;
-        allDiffs.add(
-          RowDiff(
-            type: RowDiffType.modified,
-            primaryKeyLabel: RowHashService.buildKeyDisplay(rowA, pkCols),
-            rowDataA: rowA,
-            rowDataB: rowB,
-            changedColumns: columnDiffs,
-          ),
-        );
+        if (allDiffs.length < maxDetailCap) {
+          allDiffs.add(
+            RowDiff(
+              type: RowDiffType.modified,
+              primaryKeyLabel: RowHashService.buildKeyDisplay(rowA, pkCols),
+              rowDataA: rowA,
+              rowDataB: rowB,
+              changedColumns: columnDiffs,
+            ),
+          );
+        }
       }
     }
 
     final isIdentical =
         removedKeys.isEmpty && addedKeys.isEmpty && modifiedCount == 0;
-    final isCapped = allDiffs.length > maxDetailCap;
-    final displayDiffs = isCapped
-        ? allDiffs.sublist(0, maxDetailCap)
-        : allDiffs;
+    final isCapped =
+        removedKeys.length + addedKeys.length + modifiedCount > maxDetailCap;
 
     return TableDiffResult(
       tableName: tableName,
@@ -299,7 +324,7 @@ class RowDiffService {
           ? TableDiffStatus.identical
           : TableDiffStatus.dataChanged,
       schemaDiff: schemaDiff,
-      rowDiffs: displayDiffs,
+      rowDiffs: allDiffs,
       addedRowCount: addedKeys.length,
       removedRowCount: removedKeys.length,
       modifiedRowCount: modifiedCount,

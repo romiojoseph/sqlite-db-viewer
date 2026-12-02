@@ -1,5 +1,5 @@
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -17,23 +17,31 @@ class DiffTableSummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accentColor = switch (tableDiff.status) {
+      TableDiffStatus.onlyInB => AppColors.success,
+      TableDiffStatus.onlyInA => AppColors.error,
+      TableDiffStatus.schemaChanged ||
+      TableDiffStatus.dataChanged ||
+      TableDiffStatus.hashOnlyChanged => AppColors.warning,
+      TableDiffStatus.error => AppColors.error,
+      TableDiffStatus.identical ||
+      TableDiffStatus.emptyInBoth ||
+      TableDiffStatus.hashOnlyIdentical ||
+      TableDiffStatus.notCompared => Colors.transparent,
+    };
+
     return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      decoration: ShapeDecoration(
-        color: AppColors.neutral2,
-        shape: ContinuousRectangleBorder(
-          borderRadius: BorderRadius.circular(20.0),
-          side: BorderSide(
-            color: tableDiff.isIdentical
-                ? AppColors.neutral3
-                : AppColors.neutral4,
-          ),
+      decoration: BoxDecoration(
+        color: AppColors.neutral1,
+        border: Border(
+          left: BorderSide(color: accentColor, width: 3),
+          bottom: const BorderSide(color: AppColors.neutral3),
         ),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(8.0),
+          hoverColor: AppColors.neutral2,
           onTap: onTap,
           child: Padding(
             padding: AppSpacing.paddingSm,
@@ -69,8 +77,8 @@ class DiffTableSummaryRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                const AppSvgIcon(
-                  AppIcons.caretRight,
+                const PhosphorIcon(
+                  PhosphorIconsBold.caretRight,
                   size: 14,
                   color: AppColors.neutral6,
                 ),
@@ -86,37 +94,41 @@ class DiffTableSummaryRow extends StatelessWidget {
     switch (tableDiff.status) {
       case TableDiffStatus.identical:
       case TableDiffStatus.emptyInBoth:
-        return _badge('IDENTICAL', AppColors.success, AppIcons.plusCircle);
+        return _badge(
+          'IDENTICAL',
+          AppColors.success,
+          PhosphorIconsDuotone.plusCircle,
+        );
       case TableDiffStatus.hashOnlyIdentical:
         return _badge(
           'COUNT & HASH MATCH',
           AppColors.success,
-          AppIcons.plusCircle,
+          PhosphorIconsDuotone.plusCircle,
         );
       case TableDiffStatus.hashOnlyChanged:
         return _badge(
           'COUNT OR HASH MISMATCH',
           AppColors.warning,
-          AppIcons.info,
+          PhosphorIconsDuotone.info,
         );
       case TableDiffStatus.schemaChanged:
         return _badge(
           'SCHEMA CHANGED (${tableDiff.schemaDiff.totalDifferences})',
           AppColors.warning,
-          AppIcons.treeStructure,
+          PhosphorIconsDuotone.treeStructure,
         );
       case TableDiffStatus.onlyInA:
-        return _badge('ONLY IN A', AppColors.error, AppIcons.minus);
+        return _badge('ONLY IN A', AppColors.error, PhosphorIconsBold.minus);
       case TableDiffStatus.onlyInB:
-        return _badge('ONLY IN B', AppColors.success, AppIcons.plus);
+        return _badge('ONLY IN B', AppColors.success, PhosphorIconsBold.plus);
       case TableDiffStatus.notCompared:
         return _badge(
           'NOT COMPARED (EXCEEDS CAP)',
           AppColors.neutral9,
-          AppIcons.info,
+          PhosphorIconsDuotone.info,
         );
       case TableDiffStatus.error:
-        return _badge('ERROR', AppColors.error, AppIcons.info);
+        return _badge('ERROR', AppColors.error, PhosphorIconsDuotone.info);
       case TableDiffStatus.dataChanged:
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -125,7 +137,7 @@ class DiffTableSummaryRow extends StatelessWidget {
               _badge(
                 '+${tableDiff.addedRowCount} Added',
                 AppColors.success,
-                AppIcons.plus,
+                PhosphorIconsBold.plus,
               ),
               const SizedBox(width: AppSpacing.xxs),
             ],
@@ -133,7 +145,7 @@ class DiffTableSummaryRow extends StatelessWidget {
               _badge(
                 '-${tableDiff.removedRowCount} Removed',
                 AppColors.error,
-                AppIcons.minus,
+                PhosphorIconsBold.minus,
               ),
               const SizedBox(width: AppSpacing.xxs),
             ],
@@ -141,7 +153,7 @@ class DiffTableSummaryRow extends StatelessWidget {
               _badge(
                 '~${tableDiff.modifiedRowCount} Modified',
                 AppColors.warning,
-                AppIcons.pencil,
+                PhosphorIconsDuotone.pencil,
               ),
             ],
           ],
@@ -149,7 +161,7 @@ class DiffTableSummaryRow extends StatelessWidget {
     }
   }
 
-  Widget _badge(String label, Color color, String svgIcon) {
+  Widget _badge(String label, Color color, Object svgIcon) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xs,
@@ -163,7 +175,7 @@ class DiffTableSummaryRow extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AppSvgIcon(svgIcon, size: 10, color: color),
+          PhosphorIcon(svgIcon, size: 10, color: color),
           const SizedBox(width: AppSpacing.xxs),
           Text(
             label,

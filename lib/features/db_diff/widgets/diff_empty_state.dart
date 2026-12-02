@@ -1,22 +1,22 @@
-import 'package:flutter/material.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../shared/widgets/empty_state.dart';
 
 class DiffEmptyState extends StatelessWidget {
   final String title;
   final String subtitle;
-  final String svgIcon;
+  final Object svgIcon;
 
   const DiffEmptyState({
     super.key,
     required this.title,
     required this.subtitle,
-    this.svgIcon = AppIcons.treeStructure,
+    this.svgIcon = PhosphorIconsDuotone.treeStructure,
   });
 
   factory DiffEmptyState.identical() {
     return const DiffEmptyState(
-      svgIcon: AppIcons.plusCircle,
+      svgIcon: PhosphorIconsDuotone.plusCircle,
       title: 'Databases are Identical',
       subtitle: 'No differences found across all selected tables and schemas.',
     );
@@ -24,7 +24,7 @@ class DiffEmptyState extends StatelessWidget {
 
   factory DiffEmptyState.noTablesSelected() {
     return const DiffEmptyState(
-      svgIcon: AppIcons.table,
+      svgIcon: PhosphorIconsDuotone.table,
       title: 'No Tables Selected',
       subtitle: 'Select at least one table above to run comparison.',
     );
@@ -32,18 +32,15 @@ class DiffEmptyState extends StatelessWidget {
 
   factory DiffEmptyState.setupRequired() {
     return const DiffEmptyState(
-      svgIcon: AppIcons.treeStructure,
+      svgIcon: PhosphorIconsDuotone.treeStructure,
       title: 'Select Two Databases',
-      subtitle: 'Choose Database A and Database B above to compare schema and data differences.',
+      subtitle:
+          'Choose Database A and Database B above to compare schema and data differences.',
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return EmptyState(
-      svgIcon: svgIcon,
-      title: title,
-      subtitle: subtitle,
-    );
+    return EmptyState(svgIcon: svgIcon, title: title, subtitle: subtitle);
   }
 }

@@ -1,7 +1,7 @@
 import '../../../shared/widgets/app_dropdown.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -84,13 +84,16 @@ class PaginationControls extends StatelessWidget {
           Row(
             children: [
               IconButton(
-                icon: const AppSvgIcon(AppIcons.caretLineLeft, size: 16),
+                icon: const PhosphorIcon(
+                  PhosphorIconsDuotone.caretLineLeft,
+                  size: 16,
+                ),
                 tooltip: 'First Page',
                 visualDensity: VisualDensity.compact,
                 onPressed: currentPage > 0 ? () => onPageChanged(0) : null,
               ),
               IconButton(
-                icon: const AppSvgIcon(AppIcons.caretLeft, size: 16),
+                icon: const PhosphorIcon(PhosphorIconsBold.caretLeft, size: 16),
                 tooltip: 'Previous Page',
                 visualDensity: VisualDensity.compact,
                 onPressed: currentPage > 0
@@ -108,7 +111,10 @@ class PaginationControls extends StatelessWidget {
                 ),
               ),
               IconButton(
-                icon: const AppSvgIcon(AppIcons.caretRight, size: 16),
+                icon: const PhosphorIcon(
+                  PhosphorIconsBold.caretRight,
+                  size: 16,
+                ),
                 tooltip: 'Next Page',
                 visualDensity: VisualDensity.compact,
                 onPressed: currentPage < totalPages - 1
@@ -116,7 +122,10 @@ class PaginationControls extends StatelessWidget {
                     : null,
               ),
               IconButton(
-                icon: const AppSvgIcon(AppIcons.caretLineRight, size: 16),
+                icon: const PhosphorIcon(
+                  PhosphorIconsDuotone.caretLineRight,
+                  size: 16,
+                ),
                 tooltip: 'Last Page',
                 visualDensity: VisualDensity.compact,
                 onPressed: currentPage < totalPages - 1

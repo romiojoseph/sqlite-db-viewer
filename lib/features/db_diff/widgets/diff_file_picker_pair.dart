@@ -1,11 +1,13 @@
-import '../../../shared/widgets/app_svg_icon.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/extensions/string_extensions.dart';
 import '../../../core/utils/byte_formatter.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -69,10 +71,10 @@ class DiffFilePickerPair extends StatelessWidget {
                 onTap: canSwap ? onSwap : null,
                 child: const Padding(
                   padding: EdgeInsets.all(AppSpacing.xs),
-                  child: AppSvgIcon(
-                    AppIcons.arrowsLeftRight,
+                  child: PhosphorIcon(
+                    PhosphorIconsFill.arrowsLeftRight,
                     size: 18,
-                    color: AppColors.neutral11,
+                    color: AppColors.neutral9,
                   ),
                 ),
               ),
@@ -111,7 +113,7 @@ class DiffFilePickerPair extends StatelessWidget {
           borderRadius: BorderRadius.circular(24.0),
           side: BorderSide(
             color: path != null
-                ? color.withValues(alpha: 0.32)
+                ? color.withValues(alpha: 0.12)
                 : AppColors.neutral3,
             width: 1,
           ),
@@ -130,10 +132,35 @@ class DiffFilePickerPair extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              if (path != null) ...[
+                Tooltip(
+                  message: 'Copy $label path',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8.0),
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: path));
+                      AppToast.show(
+                        context,
+                        message: '$label path copied to clipboard',
+                        type: AppToastType.success,
+                      );
+                    },
+                    child: const Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: PhosphorIcon(
+                        PhosphorIconsDuotone.copy,
+                        size: 16,
+                        color: AppColors.neutral7,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xxs),
+              ],
               AppButton(
                 label: path == null ? 'Browse...' : 'Change...',
-                customIcon: const AppSvgIcon(
-                  AppIcons.folder,
+                customIcon: const PhosphorIcon(
+                  PhosphorIconsFill.folder,
                   size: 16,
                   color: AppColors.neutral7,
                 ),
@@ -147,8 +174,8 @@ class DiffFilePickerPair extends StatelessWidget {
           if (path != null) ...[
             Row(
               children: [
-                const AppSvgIcon(
-                  AppIcons.database,
+                const PhosphorIcon(
+                  PhosphorIconsDuotone.database,
                   size: 32,
                   color: AppColors.neutral6,
                 ),

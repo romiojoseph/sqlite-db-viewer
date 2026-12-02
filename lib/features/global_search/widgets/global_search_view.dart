@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_table.dart';
 import '../../../data/services/sqlite_service.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../theme/app_colors.dart';
@@ -103,7 +103,7 @@ class _GlobalSearchViewState extends State<GlobalSearchView> {
     final result = _lastResult;
     if (result == null) {
       return const EmptyState(
-        svgIcon: AppIcons.listMagnifyingGlass,
+        svgIcon: PhosphorIconsDuotone.listMagnifyingGlass,
         title: 'Full-Text Database Search',
         subtitle:
             'Enter a search term above to scan all tables and text columns.',
@@ -112,7 +112,7 @@ class _GlobalSearchViewState extends State<GlobalSearchView> {
 
     if (!result.hasMatches) {
       return EmptyState(
-        svgIcon: AppIcons.magnifyingGlass,
+        svgIcon: PhosphorIconsDuotone.magnifyingGlass,
         title: 'No Matches Found',
         subtitle:
             'No records matched "${result.query}" across ${result.tablesScanned} scanned tables.',
@@ -158,8 +158,8 @@ class _GlobalSearchViewState extends State<GlobalSearchView> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const AppSvgIcon(
-                        AppIcons.info,
+                      const PhosphorIcon(
+                        PhosphorIconsDuotone.info,
                         size: 12,
                         color: AppColors.warning,
                       ),

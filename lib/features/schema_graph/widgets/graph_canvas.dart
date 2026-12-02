@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -29,9 +29,18 @@ class _GraphCanvasState extends State<GraphCanvas> {
   Map<String, Offset> _nodePositions = {};
   String? _selectedTable;
 
+  // Dragging a node only notifies this notifier instead of rebuilding the
+  // whole canvas; the painter repaints from it.
+  final ValueNotifier<int> _repaintNotifier = ValueNotifier<int>(0);
+
+  // Built once per graph instead of scanning every edge on every build.
+  final Map<String, Set<String>> _adjacency = {};
+  final Map<String, List<GraphEdge>> _edgesByTable = {};
+
   @override
   void initState() {
     super.initState();
+    _buildLookups();
     _initPositions();
   }
 
@@ -39,35 +48,53 @@ class _GraphCanvasState extends State<GraphCanvas> {
   void didUpdateWidget(GraphCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.graphData != widget.graphData) {
-      _initPositions();
+      _buildLookups();
+      _initPositions(preserveExisting: true);
     }
   }
 
-  void _initPositions() {
-    _nodePositions = GraphLayoutService.calculateInitialPositions(
+  @override
+  void dispose() {
+    _repaintNotifier.dispose();
+    super.dispose();
+  }
+
+  void _buildLookups() {
+    _adjacency.clear();
+    _edgesByTable.clear();
+    for (final edge in widget.graphData.edges) {
+      final from = edge.fromTable.toLowerCase();
+      final to = edge.toTable.toLowerCase();
+      _adjacency.putIfAbsent(from, () => <String>{}).add(edge.toTable);
+      _adjacency.putIfAbsent(to, () => <String>{}).add(edge.fromTable);
+      _edgesByTable.putIfAbsent(from, () => <GraphEdge>[]).add(edge);
+      if (to != from) {
+        _edgesByTable.putIfAbsent(to, () => <GraphEdge>[]).add(edge);
+      }
+    }
+  }
+
+  void _initPositions({bool preserveExisting = false}) {
+    final layout = GraphLayoutService.calculateInitialPositions(
       widget.graphData.nodes,
       widget.graphData.edges,
     );
-  }
-
-  Set<String> _getConnectedTables(String tableName) {
-    final connected = <String>{};
-    for (final edge in widget.graphData.edges) {
-      if (edge.fromTable.toLowerCase() == tableName.toLowerCase()) {
-        connected.add(edge.toTable);
-      } else if (edge.toTable.toLowerCase() == tableName.toLowerCase()) {
-        connected.add(edge.fromTable);
-      }
+    if (!preserveExisting || _nodePositions.isEmpty) {
+      _nodePositions = layout;
+      return;
     }
-    return connected;
+    final merged = <String, Offset>{
+      for (final entry in layout.entries)
+        entry.key: _nodePositions[entry.key] ?? entry.value,
+    };
+    _nodePositions = merged;
   }
 
-  List<GraphEdge> _getEdgesForTable(String tableName) {
-    return widget.graphData.edges.where((e) {
-      return e.fromTable.toLowerCase() == tableName.toLowerCase() ||
-          e.toTable.toLowerCase() == tableName.toLowerCase();
-    }).toList();
-  }
+  Set<String> _getConnectedTables(String tableName) =>
+      _adjacency[tableName.toLowerCase()] ?? const <String>{};
+
+  List<GraphEdge> _getEdgesForTable(String tableName) =>
+      _edgesByTable[tableName.toLowerCase()] ?? const <GraphEdge>[];
 
   void _onNodeSelected(String tableName) {
     setState(() {
@@ -186,8 +213,8 @@ class _GraphCanvasState extends State<GraphCanvas> {
                           ],
                         ),
                         IconButton(
-                          icon: const AppSvgIcon(
-                            AppIcons.x,
+                          icon: const PhosphorIcon(
+                            PhosphorIconsBold.x,
                             size: 16,
                             color: AppColors.neutral6,
                           ),
@@ -217,10 +244,10 @@ class _GraphCanvasState extends State<GraphCanvas> {
 
                           return Row(
                             children: [
-                              AppSvgIcon(
+                              PhosphorIcon(
                                 isSource
-                                    ? AppIcons.caretRight
-                                    : AppIcons.caretLeft,
+                                    ? PhosphorIconsBold.caretRight
+                                    : PhosphorIconsBold.caretLeft,
                                 size: 12,
                                 color: AppColors.neutral7,
                               ),

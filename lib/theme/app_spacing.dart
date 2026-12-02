@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppSpacing {
   AppSpacing._();
@@ -59,16 +59,6 @@ class AppSpacing {
     top: topBarHeight + xl,
     bottom: xl,
   );
-
-  /// Helper to get screen padding with top bar + dynamic status bar / safe area top inset on mobile
-  static EdgeInsets screenPaddingWithTopBarOf(BuildContext context) {
-    return const EdgeInsets.only(
-      left: xl,
-      right: xl,
-      top: topBarHeight + xl,
-      bottom: xl,
-    );
-  }
 
   // Drawer / Sidebar padding: 16 (md) on all platforms
   static const EdgeInsets drawerPadding = paddingMd;

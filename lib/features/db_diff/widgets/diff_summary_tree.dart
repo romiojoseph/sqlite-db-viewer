@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../shared/widgets/app_chip.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -67,7 +67,9 @@ class _DiffSummaryTreeState extends State<DiffSummaryTree> {
             padding: AppSpacing.paddingMd,
             decoration: const BoxDecoration(
               color: AppColors.neutral2,
-              border: Border(bottom: BorderSide(color: AppColors.neutral5)),
+              border: Border(
+                bottom: BorderSide(color: AppColors.neutral3, width: 3),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

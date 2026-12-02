@@ -1,6 +1,6 @@
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:flutter/material.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_theme.dart';
 import 'open_file_button.dart';
 
@@ -68,8 +68,8 @@ class _DragDropZoneState extends State<DragDropZone> {
                   ),
                 ),
                 child: const Center(
-                  child: AppSvgIcon(
-                    AppIcons.arrowSquareUp,
+                  child: PhosphorIcon(
+                    PhosphorIconsDuotone.arrowSquareUp,
                     size: 32,
                     color: AppColors.neutral12,
                   ),

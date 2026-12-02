@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../theme/app_colors.dart';
-import 'app_svg_icon.dart';
 
 class AppCheckbox extends StatefulWidget {
   final bool? value;
@@ -62,7 +62,9 @@ class _AppCheckboxState extends State<AppCheckbox> {
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
-      cursor: isEnabled ? SystemMouseCursors.click : SystemMouseCursors.forbidden,
+      cursor: isEnabled
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.forbidden,
       child: GestureDetector(
         onTap: isEnabled ? _handleTap : null,
         child: AnimatedContainer(
@@ -73,26 +75,23 @@ class _AppCheckboxState extends State<AppCheckbox> {
             color: bgColor,
             shape: ContinuousRectangleBorder(
               borderRadius: BorderRadius.circular(6.0),
-              side: BorderSide(
-                color: borderColor,
-                width: 1.0,
-              ),
+              side: BorderSide(color: borderColor, width: 1.0),
             ),
           ),
           alignment: Alignment.center,
           child: isChecked
-              ? const AppSvgIcon(
-                  AppIcons.check,
+              ? const PhosphorIcon(
+                  PhosphorIconsBold.check,
                   size: 10,
                   color: AppColors.neutral12,
                 )
               : isIndeterminate
-                  ? const AppSvgIcon(
-                      AppIcons.minus,
-                      size: 10,
-                      color: AppColors.neutral12,
-                    )
-                  : null,
+              ? const PhosphorIcon(
+                  PhosphorIconsBold.minus,
+                  size: 10,
+                  color: AppColors.neutral12,
+                )
+              : null,
         ),
       ),
     );

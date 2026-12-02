@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../shared/widgets/copy_button.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -8,10 +8,7 @@ import '../../../theme/app_typography.dart';
 class QueryErrorBanner extends StatelessWidget {
   final String error;
 
-  const QueryErrorBanner({
-    super.key,
-    required this.error,
-  });
+  const QueryErrorBanner({super.key, required this.error});
 
   @override
   Widget build(BuildContext context) {
@@ -22,15 +19,13 @@ class QueryErrorBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.errorBackground,
         borderRadius: BorderRadius.circular(8.0),
-        border: Border.all(
-          color: AppColors.error.withValues(alpha: 0.6),
-        ),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.6)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppSvgIcon(
-            AppIcons.info,
+          const PhosphorIcon(
+            PhosphorIconsDuotone.info,
             size: 18,
             color: AppColors.error,
           ),

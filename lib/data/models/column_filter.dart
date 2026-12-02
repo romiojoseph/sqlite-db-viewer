@@ -44,12 +44,40 @@ class ColumnFilter {
   final String value;
   final List<String> values;
 
+  /// Logical combinator connecting this filter to the preceding filter.
+  /// Ignored for the first filter in a list.
+  final bool isAnd;
+
   const ColumnFilter({
     required this.column,
     required this.operator,
     this.value = '',
     this.values = const [],
+    this.isAnd = true,
   });
+
+  ColumnFilter copyWith({bool? isAnd}) => ColumnFilter(
+    column: column,
+    operator: operator,
+    value: value,
+    values: values,
+    isAnd: isAnd ?? this.isAnd,
+  );
+
+  static SqlCondition combineFilters(List<ColumnFilter> filters) {
+    if (filters.isEmpty) return const SqlCondition('', []);
+    final buffer = StringBuffer();
+    final args = <dynamic>[];
+    for (var i = 0; i < filters.length; i++) {
+      final cond = filters[i].toSql();
+      if (i > 0) {
+        buffer.write(filters[i].isAnd ? ' AND ' : ' OR ');
+      }
+      buffer.write('(${cond.clause})');
+      args.addAll(cond.args);
+    }
+    return SqlCondition(buffer.toString(), args);
+  }
 
   SqlCondition toSql() {
     final escapedCol = column.replaceAll('"', '""');

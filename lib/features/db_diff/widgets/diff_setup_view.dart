@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/services/sql_file_helper.dart';
 import '../../../data/services/sqlite_service.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/error_banner.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/window_title_bar.dart';
@@ -54,6 +55,9 @@ class _DiffSetupViewState extends State<DiffSetupView> {
 
   bool _isLoadingSchemas = false;
   bool _isComparing = false;
+  Timer? _comparisonDebounce;
+  int _comparisonGeneration = 0;
+  final Map<String, TableDiffResult> _diffCache = {};
   String? _errorMessage;
   String? _tempImportDirA;
   String? _tempImportDirB;
@@ -73,6 +77,7 @@ class _DiffSetupViewState extends State<DiffSetupView> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleGlobalKeyEvent);
+    _comparisonDebounce?.cancel();
     _serviceA.close();
     _serviceB.close();
     _cleanupTempDirs();
@@ -174,6 +179,8 @@ class _DiffSetupViewState extends State<DiffSetupView> {
     }
 
     final previousSelectedDetail = _selectedTableDetail;
+    _comparisonGeneration++;
+    _diffCache.clear();
 
     setState(() {
       _isLoadingSchemas = true;
@@ -257,6 +264,8 @@ class _DiffSetupViewState extends State<DiffSetupView> {
 
     if (pathA == null || pathB == null || _selectedTables.isEmpty) return;
 
+    final generation = ++_comparisonGeneration;
+
     setState(() {
       _isComparing = true;
       _errorMessage = null;
@@ -268,10 +277,18 @@ class _DiffSetupViewState extends State<DiffSetupView> {
     final stopwatch = Stopwatch()..start();
     final rowService = RowDiffService(serviceA: _serviceA, serviceB: _serviceB);
     final tableResults = <String, TableDiffResult>{};
+    // One schema scan per side for the whole comparison, not one per table.
     final tablesAMap = {for (final t in _serviceA.getTables()) t.name: t};
+    final tablesBMap = {for (final t in _serviceB.getTables()) t.name: t};
 
     try {
       for (final tableName in _selectedTables) {
+        final cached = _diffCache[tableName];
+        if (cached != null) {
+          tableResults[tableName] = cached;
+          continue;
+        }
+
         final schemaDiff =
             _schemaDiffs[tableName] ??
             SchemaDiffResult(
@@ -285,7 +302,9 @@ class _DiffSetupViewState extends State<DiffSetupView> {
           tableName,
           schemaDiff,
           tableA: tablesAMap[tableName],
+          tableB: tablesBMap[tableName],
         );
+        _diffCache[tableName] = result;
         tableResults[tableName] = result;
       }
 
@@ -299,14 +318,14 @@ class _DiffSetupViewState extends State<DiffSetupView> {
         duration: stopwatch.elapsed,
       );
 
-      if (!mounted) return;
+      if (!mounted || generation != _comparisonGeneration) return;
 
       setState(() {
         _diffSession = session;
         _isComparing = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _comparisonGeneration) return;
       setState(() {
         _isComparing = false;
         _errorMessage = 'Comparison failed: $e';
@@ -357,7 +376,13 @@ class _DiffSetupViewState extends State<DiffSetupView> {
                           setState(() {
                             _selectedTables = set;
                           });
-                          _runComparison();
+                          _comparisonDebounce?.cancel();
+                          _comparisonDebounce = Timer(
+                            const Duration(milliseconds: 120),
+                            () {
+                              if (mounted) _runComparison();
+                            },
+                          );
                         },
                       ),
                     ],
@@ -395,8 +420,8 @@ class _DiffSetupViewState extends State<DiffSetupView> {
                   if (_dbPathA != null && _dbPathB != null) ...[
                     const SizedBox(width: AppSpacing.xs),
                     AppButton(
-                      customIcon: const AppSvgIcon(
-                        AppIcons.arrowClockwise,
+                      customIcon: const PhosphorIcon(
+                        PhosphorIconsDuotone.arrowClockwise,
                         size: 14,
                       ),
                       variant: AppButtonVariant.ghost,
@@ -409,7 +434,10 @@ class _DiffSetupViewState extends State<DiffSetupView> {
                   ],
                   const SizedBox(width: AppSpacing.xxs),
                   AppButton(
-                    customIcon: const AppSvgIcon(AppIcons.x, size: 14),
+                    customIcon: const PhosphorIcon(
+                      PhosphorIconsBold.x,
+                      size: 14,
+                    ),
                     variant: AppButtonVariant.ghost,
                     size: AppButtonSize.small,
                     tooltip: 'Close Diff Checker',

@@ -1,8 +1,8 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 
 class OpenFileButton extends StatelessWidget {
   final ValueChanged<String> onFileSelected;
@@ -31,7 +31,7 @@ class OpenFileButton extends StatelessWidget {
     if (isSecondary) {
       return AppButton(
         label: 'Open Database',
-        customIcon: const AppSvgIcon(AppIcons.folderOpen, size: 16),
+        customIcon: const PhosphorIcon(PhosphorIconsFill.folderOpen, size: 16),
         variant: AppButtonVariant.outline,
         size: AppButtonSize.medium,
         onPressed: _pickFile,
@@ -40,7 +40,7 @@ class OpenFileButton extends StatelessWidget {
 
     return AppButton(
       label: 'Open Database',
-      customIcon: const AppSvgIcon(AppIcons.folderOpen, size: 18),
+      customIcon: const PhosphorIcon(PhosphorIconsFill.folderOpen, size: 18),
       variant: AppButtonVariant.primary,
       size: AppButtonSize.large,
       onPressed: _pickFile,

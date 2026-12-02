@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 import '../core/constants/app_constants.dart';
 import '../data/services/recent_files_service.dart';
@@ -28,15 +29,24 @@ class _SqliteAppState extends State<SqliteApp> {
   String? _diffInitialPathA;
 
   final Set<String> _pendingTempDirs = {};
+  late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
     super.initState();
+    _lifecycleListener = AppLifecycleListener(
+      onExitRequested: () async {
+        _sqliteService.close();
+        _cleanupTempDirs();
+        return AppExitResponse.exit;
+      },
+    );
     _loadRecentFiles();
   }
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     _sqliteService.close();
     _cleanupTempDirs();
     super.dispose();
@@ -58,6 +68,7 @@ class _SqliteAppState extends State<SqliteApp> {
 
   Future<void> _loadRecentFiles() async {
     final recents = await RecentFilesService.getRecentFiles();
+    if (!mounted) return;
     setState(() {
       _recentFiles = recents;
     });
@@ -92,7 +103,7 @@ class _SqliteAppState extends State<SqliteApp> {
     }
   }
 
-  void _openDatabase(String filePath) async {
+  Future<void> _openDatabase(String filePath) async {
     if (!File(filePath).existsSync()) {
       _showErrorSnackBar('Database file does not exist: $filePath');
       _removeRecentFile(filePath);
@@ -120,6 +131,7 @@ class _SqliteAppState extends State<SqliteApp> {
       _sqliteService.open(dbPathToOpen);
       await RecentFilesService.addRecentFile(filePath);
       final updatedRecents = await RecentFilesService.getRecentFiles();
+      if (!mounted) return;
 
       setState(() {
         _currentDbPath = dbPathToOpen;
@@ -155,22 +167,25 @@ class _SqliteAppState extends State<SqliteApp> {
     });
   }
 
-  void _removeRecentFile(String path) async {
+  Future<void> _removeRecentFile(String path) async {
     await RecentFilesService.removeRecentFile(path);
     final updated = await RecentFilesService.getRecentFiles();
+    if (!mounted) return;
     setState(() {
       _recentFiles = updated;
     });
   }
 
-  void _clearRecentFiles() async {
+  Future<void> _clearRecentFiles() async {
     await RecentFilesService.clearRecentFiles();
+    if (!mounted) return;
     setState(() {
       _recentFiles = [];
     });
   }
 
   void _showErrorSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),

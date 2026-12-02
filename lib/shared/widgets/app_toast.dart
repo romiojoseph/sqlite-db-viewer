@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
-import 'app_svg_icon.dart';
 
 enum AppToastType { success, error, info, warning }
 
@@ -223,14 +223,14 @@ class _AppToastWidgetState extends State<_AppToastWidget>
     }
   }
 
-  String get _svgIcon {
+  Object get _svgIcon {
     switch (_type) {
       case AppToastType.success:
-        return AppIcons.plusCircle;
+        return PhosphorIconsDuotone.plusCircle;
       case AppToastType.error:
       case AppToastType.warning:
       case AppToastType.info:
-        return AppIcons.info;
+        return PhosphorIconsDuotone.info;
     }
   }
 
@@ -296,7 +296,7 @@ class _AppToastWidgetState extends State<_AppToastWidget>
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: AppSvgIcon(_svgIcon, size: 16, color: accent),
+                    child: PhosphorIcon(_svgIcon, size: 16, color: accent),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Flexible(
@@ -316,8 +316,8 @@ class _AppToastWidgetState extends State<_AppToastWidget>
                     borderRadius: BorderRadius.circular(100),
                     child: const Padding(
                       padding: EdgeInsets.all(AppSpacing.xxs),
-                      child: AppSvgIcon(
-                        AppIcons.x,
+                      child: PhosphorIcon(
+                        PhosphorIconsBold.x,
                         size: 14,
                         color: AppColors.neutral9,
                       ),

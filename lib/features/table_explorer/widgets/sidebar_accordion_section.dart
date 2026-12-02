@@ -1,12 +1,12 @@
-import '../../../shared/widgets/app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
 
 class SidebarAccordionSection extends StatelessWidget {
   final String title;
-  final String? svgIcon;
+  final Object? svgIcon;
   final IconData? icon;
   final Color? iconColor;
   final int count;
@@ -31,7 +31,10 @@ class SidebarAccordionSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveSvgIcon =
-        svgIcon ?? (isExpanded ? AppIcons.folderOpen : AppIcons.folderSimple);
+        svgIcon ??
+        (isExpanded
+            ? PhosphorIconsFill.folderOpen
+            : PhosphorIconsDuotone.folderSimple);
     final effectiveIconColor = isExpanded
         ? AppColors.secondary6
         : (iconColor ?? AppColors.neutral10);
@@ -55,7 +58,7 @@ class SidebarAccordionSection extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  AppSvgIcon(
+                  PhosphorIcon(
                     effectiveSvgIcon,
                     size: 16,
                     color: effectiveIconColor,

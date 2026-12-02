@@ -1,8 +1,12 @@
+import '../../../data/models/db_table.dart';
+
 class SchemaDiffResult {
   final String tableName;
   final bool existsInA;
   final bool existsInB;
   final bool isIdentical;
+  final DbTable? tableA;
+  final DbTable? tableB;
   final List<String> addedColumns;
   final List<String> removedColumns;
   final List<String> modifiedColumns;
@@ -18,6 +22,8 @@ class SchemaDiffResult {
     required this.existsInA,
     required this.existsInB,
     required this.isIdentical,
+    this.tableA,
+    this.tableB,
     this.addedColumns = const [],
     this.removedColumns = const [],
     this.modifiedColumns = const [],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppColors {
   AppColors._();
@@ -49,7 +49,7 @@ class AppColors {
   // Status & Semantics
   static const Color success = Color(0xFF34D399);
   static const Color successBackground = Color(0xFF132D1C);
-  static const Color error = Color(0xFFF87171);
+  static const Color error = Color(0xFFE02F2F);
   static const Color errorBackground = Color(0xFF2A1615);
   static const Color warning = Color(0xFFFBBF24);
   static const Color info = Color(0xFF60A5FA);

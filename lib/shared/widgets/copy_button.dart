@@ -1,6 +1,6 @@
-import 'app_svg_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../theme/app_theme.dart';
 
 class CopyButton extends StatefulWidget {
@@ -47,14 +47,14 @@ class _CopyButtonState extends State<CopyButton> {
           child: AnimatedSwitcher(
             duration: AppDurations.fast,
             child: _copied
-                ? AppSvgIcon(
-                    AppIcons.checkCircle,
+                ? PhosphorIcon(
+                    PhosphorIconsFill.checkCircle,
                     key: const ValueKey('check'),
                     size: widget.iconSize,
                     color: AppColors.success,
                   )
-                : AppSvgIcon(
-                    AppIcons.copy,
+                : PhosphorIcon(
+                    PhosphorIconsDuotone.copy,
                     key: const ValueKey('copy'),
                     size: widget.iconSize,
                     color: AppColors.neutral8,

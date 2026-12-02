@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/column_filter.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_dropdown.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -91,8 +91,8 @@ class _ColumnFilterDialogState extends State<ColumnFilterDialog> {
         ),
         AppButton(
           label: 'Apply Filter',
-          customIcon: const AppSvgIcon(
-            AppIcons.funnel,
+          customIcon: const PhosphorIcon(
+            PhosphorIconsDuotone.funnel,
             size: 14,
             color: AppColors.neutral12,
           ),

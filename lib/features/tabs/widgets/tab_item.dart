@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import '../../../shared/widgets/app_svg_icon.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
@@ -22,17 +22,33 @@ class TabItem extends StatelessWidget {
   Widget _buildIcon(Color color) {
     switch (tab.type) {
       case AppTabType.tableData:
-        return AppSvgIcon(AppIcons.table, size: 14, color: color);
+        return PhosphorIcon(PhosphorIconsDuotone.table, size: 14, color: color);
       case AppTabType.tableSchema:
-        return AppSvgIcon(AppIcons.fileSql, size: 14, color: color);
+        return PhosphorIcon(
+          PhosphorIconsDuotone.fileSql,
+          size: 14,
+          color: color,
+        );
       case AppTabType.customQuery:
-        return AppSvgIcon(AppIcons.terminalWindow, size: 14, color: color);
+        return PhosphorIcon(
+          PhosphorIconsDuotone.terminalWindow,
+          size: 14,
+          color: color,
+        );
       case AppTabType.schemaGraph:
-        return AppSvgIcon(AppIcons.graph, size: 14, color: color);
+        return PhosphorIcon(PhosphorIconsDuotone.graph, size: 14, color: color);
       case AppTabType.globalSearch:
-        return AppSvgIcon(AppIcons.listMagnifyingGlass, size: 14, color: color);
+        return PhosphorIcon(
+          PhosphorIconsDuotone.listMagnifyingGlass,
+          size: 14,
+          color: color,
+        );
       case AppTabType.diffChecker:
-        return AppSvgIcon(AppIcons.treeStructure, size: 14, color: color);
+        return PhosphorIcon(
+          PhosphorIconsDuotone.treeStructure,
+          size: 14,
+          color: color,
+        );
     }
   }
 
@@ -93,8 +109,8 @@ class TabItem extends StatelessWidget {
                   onTap: onClose,
                   child: Padding(
                     padding: AppSpacing.paddingXxxs,
-                    child: AppSvgIcon(
-                      AppIcons.x,
+                    child: PhosphorIcon(
+                      PhosphorIconsBold.x,
                       size: 12,
                       color: isSelected
                           ? AppColors.neutral10
