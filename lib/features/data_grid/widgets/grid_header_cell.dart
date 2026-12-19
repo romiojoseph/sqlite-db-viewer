@@ -22,7 +22,7 @@ class GridHeaderCell extends StatefulWidget {
   final VoidCallback? onClearSort;
   final ValueChanged<ColumnFilter>? onApplyFilter;
   final VoidCallback? onClearFilter;
-  final Future<List<DistinctColumnValue>> Function()? onFetchDistinctValues;
+  final DistinctValuesPageFetcher? onFetchDistinctValues;
   final List<DistinctColumnValue>? distinctValues;
   final ValueChanged<double>? onResize;
   final VoidCallback? onResetWidth;
@@ -195,17 +195,13 @@ class _GridHeaderCellState extends State<GridHeaderCell> {
   }
 
   void _openValueFilterDialog() async {
-    List<DistinctColumnValue> values = widget.distinctValues ?? [];
-    if (values.isEmpty && widget.onFetchDistinctValues != null) {
-      values = await widget.onFetchDistinctValues!();
-    }
-
     if (!mounted) return;
 
     final filter = await ColumnValueFilterDialog.show(
       context,
       columnName: widget.columnName,
-      distinctValues: values,
+      distinctValues: widget.distinctValues ?? const [],
+      onFetchPage: widget.onFetchDistinctValues,
       initialSelectedValues: widget.activeFilterValues,
     );
 
@@ -238,7 +234,7 @@ class _GridHeaderCellState extends State<GridHeaderCell> {
           color: widget.isFiltered ? AppColors.neutral4 : AppColors.neutral3,
           border: const Border(
             right: BorderSide(color: AppColors.neutral4),
-            bottom: BorderSide(color: AppColors.neutral4, width: 1.0),
+            bottom: BorderSide(color: AppColors.neutral0, width: 2.0),
           ),
         ),
         child: Stack(
@@ -271,30 +267,30 @@ class _GridHeaderCellState extends State<GridHeaderCell> {
                           ),
                         ),
                         if (widget.isFiltered) ...[
-                          const SizedBox(width: AppSpacing.xxxs),
+                          const SizedBox(width: AppSpacing.sm),
                           const Tooltip(
                             message: 'Filtered column',
                             child: PhosphorIcon(
                               PhosphorIconsBold.funnelSimple,
-                              size: 13,
-                              color: AppColors.neutral12,
+                              size: 16,
+                              color: AppColors.neutral8,
                             ),
                           ),
                         ],
                         if (widget.isSorted) ...[
-                          const SizedBox(width: AppSpacing.xxxs),
+                          const SizedBox(width: AppSpacing.sm),
                           PhosphorIcon(
                             widget.sortAscending
                                 ? PhosphorIconsBold.sortAscending
                                 : PhosphorIconsBold.sortDescending,
-                            size: 13,
-                            color: AppColors.neutral12,
+                            size: 16,
+                            color: AppColors.neutral8,
                           ),
                         ],
                         if (_isHeaderHovered ||
                             widget.isSorted ||
                             widget.isFiltered) ...[
-                          const SizedBox(width: AppSpacing.xxxs),
+                          const SizedBox(width: AppSpacing.sm),
                           GestureDetector(
                             onTapDown: (details) {
                               _showContextMenu(context, details.globalPosition);
@@ -303,8 +299,8 @@ class _GridHeaderCellState extends State<GridHeaderCell> {
                               padding: AppSpacing.paddingXxxs,
                               child: PhosphorIcon(
                                 PhosphorIconsBold.caretDown,
-                                size: 12,
-                                color: AppColors.neutral10,
+                                size: 16,
+                                color: AppColors.neutral8,
                               ),
                             ),
                           ),

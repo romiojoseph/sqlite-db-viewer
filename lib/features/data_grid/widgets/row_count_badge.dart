@@ -20,16 +20,16 @@ class RowCountBadge extends StatelessWidget {
       children: [
         Text(
           '$formattedCount rows',
-          style: AppTypography.body.copyWith(
+          style: AppTypography.subtitle.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.neutral9,
+            color: AppColors.neutral8,
           ),
         ),
         if (duration != null && duration! > Duration.zero) ...[
           const SizedBox(width: AppSpacing.xs),
           Text(
             '(${duration!.inMilliseconds} ms)',
-            style: AppTypography.label.copyWith(color: AppColors.neutral7),
+            style: AppTypography.body.copyWith(color: AppColors.neutral7),
           ),
         ],
       ],

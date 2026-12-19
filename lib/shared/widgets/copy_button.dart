@@ -48,7 +48,7 @@ class _CopyButtonState extends State<CopyButton> {
             duration: AppDurations.fast,
             child: _copied
                 ? PhosphorIcon(
-                    PhosphorIconsFill.checkCircle,
+                    PhosphorIconsBold.check,
                     key: const ValueKey('check'),
                     size: widget.iconSize,
                     color: AppColors.success,
@@ -57,7 +57,7 @@ class _CopyButtonState extends State<CopyButton> {
                     PhosphorIconsDuotone.copy,
                     key: const ValueKey('copy'),
                     size: widget.iconSize,
-                    color: AppColors.neutral8,
+                    color: AppColors.neutral7,
                   ),
           ),
         ),

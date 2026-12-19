@@ -4,7 +4,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_table.dart';
 import '../../../theme/app_theme.dart';
 
-class TableListItem extends StatelessWidget {
+class TableListItem extends StatefulWidget {
   final DbTable table;
   final bool isSelected;
   final VoidCallback onTap;
@@ -17,13 +17,35 @@ class TableListItem extends StatelessWidget {
   });
 
   @override
+  State<TableListItem> createState() => _TableListItemState();
+}
+
+class _TableListItemState extends State<TableListItem> {
+  bool _isHovered = false;
+
+  String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final table = widget.table;
+    final isSelected = widget.isSelected;
     final rowCountStr = table.rowCount != null
         ? NumberFormat.compact().format(table.rowCount)
         : null;
+    final sizeStr = table.sizeBytes != null
+        ? _formatBytes(table.sizeBytes!)
+        : null;
+    final badgeText = (_isHovered && sizeStr != null) ? sizeStr : rowCountStr;
 
     final selectedBg = AppColors.neutral3;
-    final selectedBorder = AppColors.neutral5.withValues(alpha: 0.4);
+    final selectedBorder = AppColors.neutral0;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -35,12 +57,17 @@ class TableListItem extends StatelessWidget {
         shape: ContinuousRectangleBorder(
           borderRadius: BorderRadius.circular(16.0),
           side: isSelected
-              ? BorderSide(color: selectedBorder, width: 1.0)
+              ? BorderSide(color: selectedBorder, width: 2.0)
               : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
+          onTap: widget.onTap,
+          onHover: (hovered) {
+            if (_isHovered != hovered) {
+              setState(() => _isHovered = hovered);
+            }
+          },
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
           hoverColor: isSelected ? null : AppColors.neutral3,
@@ -55,8 +82,8 @@ class TableListItem extends StatelessWidget {
                   table.isView
                       ? PhosphorIconsDuotone.layout
                       : PhosphorIconsDuotone.table,
-                  size: 15,
-                  color: isSelected ? AppColors.neutral12 : AppColors.neutral9,
+                  size: 16,
+                  color: isSelected ? AppColors.info : AppColors.neutral7,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
@@ -74,7 +101,7 @@ class TableListItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (rowCountStr != null) ...[
+                if (badgeText != null) ...[
                   const SizedBox(width: AppSpacing.xs),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -82,15 +109,16 @@ class TableListItem extends StatelessWidget {
                       vertical: AppSpacing.xxxs,
                     ),
                     decoration: ShapeDecoration(
-                      color: AppColors.neutral4,
+                      color: AppColors.neutral3,
                       shape: ContinuousRectangleBorder(
                         borderRadius: BorderRadius.circular(16.0),
                       ),
                     ),
                     child: Text(
-                      rowCountStr,
+                      badgeText,
                       style: AppTypography.tagline.copyWith(
-                        color: AppColors.neutral9,
+                        color: AppColors.neutral7,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

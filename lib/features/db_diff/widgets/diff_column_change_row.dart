@@ -15,7 +15,7 @@ class DiffColumnChangeRow extends StatelessWidget {
   String _formatValue(dynamic val) {
     if (val == null) return 'NULL';
     if (val is Uint8List) {
-      return ByteFormatter.toHexSnippet(val);
+      return ByteFormatter.toSqlHex(val);
     }
     return val.toString();
   }
@@ -66,7 +66,6 @@ class DiffColumnChangeRow extends StatelessWidget {
                   child: SelectableText(
                     oldStr,
                     style: AppTypography.caption.copyWith(
-                      fontFamily: 'monospace',
                       fontWeight: FontWeight.w500,
                       color: oldStr == 'NULL'
                           ? AppColors.neutral8
@@ -102,7 +101,6 @@ class DiffColumnChangeRow extends StatelessWidget {
                   child: SelectableText(
                     newStr,
                     style: AppTypography.caption.copyWith(
-                      fontFamily: 'monospace',
                       fontWeight: FontWeight.w500,
                       color: newStr == 'NULL'
                           ? AppColors.neutral8

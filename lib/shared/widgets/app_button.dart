@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
@@ -23,6 +24,7 @@ class AppButton extends StatefulWidget {
   final Color? disabledBackgroundColor;
   final Color? disabledForegroundColor;
   final String? tooltip;
+  final double? iconGap;
 
   const AppButton({
     super.key,
@@ -41,6 +43,7 @@ class AppButton extends StatefulWidget {
     this.disabledBackgroundColor,
     this.disabledForegroundColor,
     this.tooltip,
+    this.iconGap,
   });
 
   @override
@@ -131,13 +134,13 @@ class _AppButtonState extends State<AppButton> {
             : Colors.transparent;
         if (isDisabled) {
           foregroundColor = AppColors.neutral6;
-          borderSide = const BorderSide(color: AppColors.neutral3, width: 1);
+          borderSide = const BorderSide(color: AppColors.neutral2, width: 1);
         } else if (_isHovered) {
           foregroundColor = AppColors.neutral11;
           borderSide = const BorderSide(color: AppColors.neutral5, width: 1);
         } else {
-          foregroundColor = AppColors.neutral8;
-          borderSide = const BorderSide(color: AppColors.neutral4, width: 1);
+          foregroundColor = AppColors.neutral7;
+          borderSide = const BorderSide(color: AppColors.neutral3, width: 1);
         }
         break;
 
@@ -159,9 +162,9 @@ class _AppButtonState extends State<AppButton> {
         if (isDisabled) {
           foregroundColor = AppColors.neutral6;
         } else if (_isHovered) {
-          foregroundColor = AppColors.primary4;
+          foregroundColor = AppColors.neutral10;
         } else {
-          foregroundColor = AppColors.neutral8;
+          foregroundColor = AppColors.neutral7;
         }
         break;
 
@@ -226,7 +229,6 @@ class _AppButtonState extends State<AppButton> {
         : borderSide.width;
 
     Widget buttonWidget = FocusableActionDetector(
-      onShowHoverHighlight: (hovered) => setState(() => _isHovered = hovered),
       onShowFocusHighlight: (focused) => setState(() => _isFocused = focused),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
@@ -244,10 +246,13 @@ class _AppButtonState extends State<AppButton> {
           ),
           clipBehavior: Clip.none,
           child: InkWell(
-            customBorder: ContinuousRectangleBorder(
-              borderRadius: borderRadius,
-            ),
+            customBorder: ContinuousRectangleBorder(borderRadius: borderRadius),
             onTap: isDisabled ? null : widget.onPressed,
+            onHover: (hovered) {
+              if (_isHovered != hovered) {
+                setState(() => _isHovered = hovered);
+              }
+            },
             mouseCursor: isDisabled
                 ? SystemMouseCursors.forbidden
                 : SystemMouseCursors.click,
@@ -286,7 +291,7 @@ class _AppButtonState extends State<AppButton> {
           )
         : widget.customIcon ??
               (widget.icon != null
-                  ? Icon(widget.icon!, size: iconSize, color: color)
+                  ? PhosphorIcon(widget.icon!, size: iconSize, color: color)
                   : null);
 
     if (iconWidget != null && widget.label != null) {
@@ -295,7 +300,7 @@ class _AppButtonState extends State<AppButton> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           iconWidget,
-          const SizedBox(width: AppSpacing.xxs + 2),
+          SizedBox(width: widget.iconGap ?? (AppSpacing.xs)),
           Text(widget.label!, style: textStyle.copyWith(color: color)),
         ],
       );

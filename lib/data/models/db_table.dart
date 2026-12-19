@@ -7,6 +7,7 @@ class DbTable {
   final String type;
   final String? sql;
   final int? rowCount;
+  final int? sizeBytes;
   final List<DbColumn> columns;
   final List<DbIndex> indexes;
   final List<DbForeignKey> foreignKeys;
@@ -16,6 +17,7 @@ class DbTable {
     required this.type,
     this.sql,
     this.rowCount,
+    this.sizeBytes,
     this.columns = const [],
     this.indexes = const [],
     this.foreignKeys = const [],
@@ -28,6 +30,7 @@ class DbTable {
     String? type,
     String? sql,
     int? rowCount,
+    int? sizeBytes,
     List<DbColumn>? columns,
     List<DbIndex>? indexes,
     List<DbForeignKey>? foreignKeys,
@@ -37,6 +40,7 @@ class DbTable {
       type: type ?? this.type,
       sql: sql ?? this.sql,
       rowCount: rowCount ?? this.rowCount,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
       columns: columns ?? this.columns,
       indexes: indexes ?? this.indexes,
       foreignKeys: foreignKeys ?? this.foreignKeys,

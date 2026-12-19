@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import '../../core/utils/byte_formatter.dart';
+
 enum FilterOperator {
   equals('=', '='),
   notEquals('<>', '<>'),
@@ -10,7 +13,8 @@ enum FilterOperator {
   endsWith('LIKE', 'ends with'),
   isNull('IS NULL', 'is NULL'),
   isNotNull('IS NOT NULL', 'is NOT NULL'),
-  inList('IN', 'in');
+  inList('IN', 'in'),
+  rawSql('RAW', 'Raw SQL');
 
   final String sqlOperator;
   final String label;
@@ -35,7 +39,12 @@ class DistinctColumnValue {
 
   bool get isNull => value == null;
 
-  String get displayValue => isNull ? '(NULL)' : value.toString();
+  String get displayValue {
+    final v = value;
+    if (v == null) return '(NULL)';
+    if (v is Uint8List) return ByteFormatter.toSqlHex(v);
+    return v.toString();
+  }
 }
 
 class ColumnFilter {
@@ -123,6 +132,9 @@ class ColumnFilter {
           );
         }
         return SqlCondition('"$escapedCol" IN ($placeholders)', nonNullValues);
+      case FilterOperator.rawSql:
+        final trimmed = value.trim();
+        return SqlCondition(trimmed.isEmpty ? '1=1' : trimmed, const []);
     }
   }
 
@@ -161,6 +173,8 @@ class ColumnFilter {
             .map((v) => v == '__NULL__' ? 'NULL' : "'$v'")
             .join(', ');
         return '$column IN ($preview${values.length > 2 ? ', +${values.length - 2}' : ''})';
+      case FilterOperator.rawSql:
+        return value.trim();
     }
   }
 

@@ -9,7 +9,7 @@ import 'node_column_row.dart';
 
 class TableNodeBox extends StatefulWidget {
   final GraphNode node;
-  final ValueChanged<String> onTableTapped;
+  final ValueChanged<String>? onTableTapped;
   final ValueChanged<String>? onNodeSelected;
   final bool isSelected;
   final bool isConnected;
@@ -125,22 +125,23 @@ class _TableNodeBoxState extends State<TableNodeBox> {
                           ),
                         ],
                         const SizedBox(width: AppSpacing.xxs),
-                        Tooltip(
-                          message: 'Open table data',
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(4.0),
-                            onTap: () =>
-                                widget.onTableTapped(widget.node.tableName),
-                            child: const Padding(
-                              padding: AppSpacing.paddingXxxs,
-                              child: PhosphorIcon(
-                                PhosphorIconsDuotone.arrowSquareOut,
-                                size: 16,
-                                color: AppColors.neutral7,
+                        if (widget.onTableTapped != null)
+                          Tooltip(
+                            message: 'Open table data',
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(4.0),
+                              onTap: () =>
+                                  widget.onTableTapped!(widget.node.tableName),
+                              child: const Padding(
+                                padding: AppSpacing.paddingXxxs,
+                                child: PhosphorIcon(
+                                  PhosphorIconsDuotone.arrowSquareOut,
+                                  size: 16,
+                                  color: AppColors.neutral7,
+                                ),
                               ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),

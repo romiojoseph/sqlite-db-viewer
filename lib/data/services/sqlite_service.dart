@@ -110,35 +110,72 @@ QueryResult fetchTableDataInIsolate(TableDataFetchRequest req) {
   }
 }
 
+Map<String, int> _getTableSizes(Database db) {
+  final sizes = <String, int>{};
+  try {
+    final rows = db.select(
+      'SELECT name, SUM(pgsize) AS size FROM dbstat GROUP BY name;',
+    );
+    for (final row in rows) {
+      final name = row['name']?.toString();
+      final size = (row['size'] as num?)?.toInt();
+      if (name != null && size != null) {
+        sizes[name] = size;
+      }
+    }
+  } catch (_) {}
+  return sizes;
+}
+
 /// Top-level function — safe to call inside [Isolate.run] because it opens
 /// its own DB handle rather than sharing the main-thread handle.
 List<DbTable> fetchTablesMetadataInIsolate(String filePath) {
   final uri = SqlReadonlyGuard.toReadOnlyUri(filePath);
   final db = sqlite3.open(uri, mode: OpenMode.readOnly, uri: true);
   try {
-    const query = '''
+    final tableSizes = _getTableSizes(db);
+    return extractTablesFromOpenDatabase(db, tableSizes: tableSizes);
+  } finally {
+    db.close();
+  }
+}
+
+/// Introspects all non-internal tables and views from an open [Database].
+///
+/// Shared by file-backed schema loading and the in-memory SQL visualizer so
+/// both produce identical [DbTable], column, index, and foreign-key models.
+List<DbTable> extractTablesFromOpenDatabase(
+  Database db, {
+  Map<String, int>? tableSizes,
+}) {
+  const query = '''
       SELECT name, type, sql
       FROM sqlite_master
       WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'
       ORDER BY type, name;
     ''';
-    final result = db.select(query);
-    final tables = <DbTable>[];
+  final result = db.select(query);
+  final sizes = tableSizes ?? const <String, int>{};
+  final tables = <DbTable>[];
 
-    for (final row in result) {
-      final name = (row['name'] ?? '').toString();
-      final type = (row['type'] ?? 'table').toString();
-      final sql = row['sql']?.toString();
+  for (final row in result) {
+    final name = (row['name'] ?? '').toString();
+    final type = (row['type'] ?? 'table').toString();
+    final sql = row['sql']?.toString();
 
-      final escaped = name.replaceAll('"', '""');
+    final escaped = name.replaceAll('"', '""');
 
-      // columns
+    // columns
+    final columns = <DbColumn>[];
+    try {
       final colResult = db.select('PRAGMA table_info("$escaped");');
-      final columns = colResult.map((r) => DbColumn.fromRow(r)).toList();
+      columns.addAll(colResult.map((r) => DbColumn.fromRow(r)));
+    } catch (_) {}
 
-      // indexes
+    // indexes
+    final indexes = <DbIndex>[];
+    try {
       final idxListResult = db.select('PRAGMA index_list("$escaped");');
-      final indexes = <DbIndex>[];
       for (final idxRow in idxListResult) {
         final index = DbIndex.fromRow(idxRow);
         final idxEscaped = index.name.replaceAll('"', '""');
@@ -148,41 +185,41 @@ List<DbTable> fetchTablesMetadataInIsolate(String filePath) {
             .toList();
         indexes.add(index.copyWith(columns: columnNames));
       }
+    } catch (_) {}
 
-      // foreign keys
+    // foreign keys
+    final foreignKeys = <DbForeignKey>[];
+    try {
       final fkResult = db.select('PRAGMA foreign_key_list("$escaped");');
-      final foreignKeys = fkResult.map((r) => DbForeignKey.fromRow(r)).toList();
+      foreignKeys.addAll(fkResult.map((r) => DbForeignKey.fromRow(r)));
+    } catch (_) {}
 
-      // Row count. Executing COUNT(*) on a view runs its whole definition
-      // (joins/aggregates), so only count real tables.
-      int? rowCount;
-      if (type != 'view') {
-        try {
-          final countResult = db.select(
-            'SELECT COUNT(*) AS c FROM "$escaped";',
-          );
-          if (countResult.isNotEmpty) {
-            rowCount = (countResult.first['c'] as num?)?.toInt();
-          }
-        } catch (_) {}
-      }
-
-      tables.add(
-        DbTable(
-          name: name,
-          type: type,
-          sql: sql,
-          rowCount: rowCount,
-          columns: columns,
-          indexes: indexes,
-          foreignKeys: foreignKeys,
-        ),
-      );
+    // Row count. Executing COUNT(*) on a view runs its whole definition
+    // (joins/aggregates), so only count real tables.
+    int? rowCount;
+    if (type != 'view') {
+      try {
+        final countResult = db.select('SELECT COUNT(*) AS c FROM "$escaped";');
+        if (countResult.isNotEmpty) {
+          rowCount = (countResult.first['c'] as num?)?.toInt();
+        }
+      } catch (_) {}
     }
-    return tables;
-  } finally {
-    db.close();
+
+    tables.add(
+      DbTable(
+        name: name,
+        type: type,
+        sql: sql,
+        rowCount: rowCount,
+        sizeBytes: sizes[name],
+        columns: columns,
+        indexes: indexes,
+        foreignKeys: foreignKeys,
+      ),
+    );
   }
+  return tables;
 }
 
 /// Request for running an arbitrary read-only query in a background isolate.
@@ -198,18 +235,32 @@ class CustomQueryFetchRequest {
   });
 }
 
+/// A single page of distinct column values.
+class DistinctValuesPage {
+  final List<DistinctColumnValue> items;
+  final bool hasMore;
+
+  const DistinctValuesPage({required this.items, required this.hasMore});
+}
+
 /// Request for computing distinct column values in a background isolate.
 class DistinctValuesFetchRequest {
   final String filePath;
   final String tableName;
   final String columnName;
+  final String? searchQuery;
   final int limit;
+  final int offset;
+  final int? knownTotalRows;
 
   const DistinctValuesFetchRequest({
     required this.filePath,
     required this.tableName,
     required this.columnName,
-    this.limit = 300,
+    this.searchQuery,
+    this.limit = 100,
+    this.offset = 0,
+    this.knownTotalRows,
   });
 }
 
@@ -223,7 +274,7 @@ QueryResult executeQueryInIsolate(CustomQueryFetchRequest req) {
   }
 }
 
-List<DistinctColumnValue> fetchDistinctValuesInIsolate(
+DistinctValuesPage fetchDistinctValuesInIsolate(
   DistinctValuesFetchRequest req,
 ) {
   final uri = SqlReadonlyGuard.toReadOnlyUri(req.filePath);
@@ -233,7 +284,10 @@ List<DistinctColumnValue> fetchDistinctValuesInIsolate(
       db,
       req.tableName,
       req.columnName,
+      searchQuery: req.searchQuery,
       limit: req.limit,
+      offset: req.offset,
+      knownTotalRows: req.knownTotalRows,
     );
   } finally {
     db.close();
@@ -299,31 +353,64 @@ QueryResult _runReadOnlyQuery(
   }
 }
 
-List<DistinctColumnValue> _distinctValuesOn(
+DistinctValuesPage _distinctValuesOn(
   Database db,
   String tableName,
   String columnName, {
-  int limit = 300,
+  String? searchQuery,
+  int limit = 100,
+  int offset = 0,
+  int? knownTotalRows,
 }) {
   try {
     final escapedTable = tableName.replaceAll('"', '""');
     final escapedCol = columnName.replaceAll('"', '""');
-    final sql =
-        '''
+    final trimmedQuery = searchQuery?.trim() ?? '';
+
+    var whereClause = '';
+    final args = <Object?>[];
+    if (trimmedQuery.isNotEmpty) {
+      final escapedLike = trimmedQuery
+          .replaceAll(r'\', r'\\')
+          .replaceAll('%', r'\%')
+          .replaceAll('_', r'\_');
+      final matchesNull = '(null)'.contains(trimmedQuery.toLowerCase());
+      whereClause = matchesNull
+          ? 'WHERE (CAST("$escapedCol" AS TEXT) LIKE ? ESCAPE \'\\\' OR "$escapedCol" IS NULL)'
+          : 'WHERE CAST("$escapedCol" AS TEXT) LIKE ? ESCAPE \'\\\'';
+      args.add('%$escapedLike%');
+    }
+
+    final skipCount = knownTotalRows != null && knownTotalRows > 500000;
+    final fetchLimit = limit + 1;
+    final sql = skipCount
+        ? '''
+        SELECT DISTINCT "$escapedCol" AS val
+        FROM "$escapedTable"
+        $whereClause
+        LIMIT $fetchLimit OFFSET $offset;
+      '''
+        : '''
         SELECT "$escapedCol" AS val, COUNT(*) AS count
         FROM "$escapedTable"
+        $whereClause
         GROUP BY "$escapedCol"
         ORDER BY count DESC, val ASC
-        LIMIT $limit;
+        LIMIT $fetchLimit OFFSET $offset;
       ''';
-    final result = db.select(sql);
-    return result.map((row) {
+
+    final result = args.isEmpty ? db.select(sql) : db.select(sql, args);
+    final hasMore = result.length > limit;
+    final rows = hasMore ? result.take(limit) : result;
+    final items = rows.map((row) {
       final val = row['val'];
-      final count = (row['count'] as num?)?.toInt() ?? 0;
+      final count = skipCount ? 0 : ((row['count'] as num?)?.toInt() ?? 0);
       return DistinctColumnValue(value: val, count: count);
     }).toList();
+
+    return DistinctValuesPage(items: items, hasMore: hasMore);
   } catch (_) {
-    return [];
+    return const DistinctValuesPage(items: [], hasMore: false);
   }
 }
 
@@ -351,6 +438,12 @@ class SqliteService {
     _rowCountCache.clear();
   }
 
+  /// Clears cached table row counts so subsequent reads reflect on-disk
+  /// changes made outside the current connection (imports, refreshes, etc.).
+  void clearRowCountCache() {
+    _rowCountCache.clear();
+  }
+
   List<DbTable> getTables() {
     final db = _db;
     if (db == null) return [];
@@ -363,6 +456,7 @@ class SqliteService {
     ''';
 
     final result = db.select(query);
+    final tableSizes = _getTableSizes(db);
     final tables = <DbTable>[];
 
     for (final row in result) {
@@ -381,6 +475,7 @@ class SqliteService {
           type: type,
           sql: sql,
           rowCount: rowCount,
+          sizeBytes: tableSizes[name],
           columns: columns,
           indexes: indexes,
           foreignKeys: foreignKeys,
@@ -615,21 +710,26 @@ class SqliteService {
     }
   }
 
-  List<DistinctColumnValue> getDistinctColumnValues(
+  DistinctValuesPage getDistinctColumnValues(
     String tableName,
     String columnName, {
-    int limit = 300,
+    String? searchQuery,
+    int limit = 100,
+    int offset = 0,
+    int? knownTotalRows,
   }) {
     final db = _db;
-    if (db == null) return [];
-    return _distinctValuesOn(db, tableName, columnName, limit: limit);
-  }
-
-  QueryResult executeCustomQuery(String sqlQuery, {int maxRows = 50000}) {
-    final db = _db;
     if (db == null) {
-      return QueryResult.failure('No database is currently open');
+      return const DistinctValuesPage(items: [], hasMore: false);
     }
-    return _runReadOnlyQuery(db, sqlQuery, maxRows: maxRows);
+    return _distinctValuesOn(
+      db,
+      tableName,
+      columnName,
+      searchQuery: searchQuery,
+      limit: limit,
+      offset: offset,
+      knownTotalRows: knownTotalRows,
+    );
   }
 }

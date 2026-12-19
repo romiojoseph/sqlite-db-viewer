@@ -9,6 +9,7 @@ import '../../../core/utils/byte_formatter.dart';
 import '../../../data/models/query_result.dart';
 import '../../../features/data_grid/widgets/paginated_data_grid.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/app_chip.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -252,52 +253,33 @@ class _DiffRowDetailViewState extends State<DiffRowDetailView> {
                   const Spacer(),
                   SizedBox(
                     width: 220,
-                    height: 28,
-                    child: TextField(
+                    child: AppTextField(
                       controller: _searchController,
-                      style: AppTypography.tagline.copyWith(
-                        color: AppColors.neutral12,
+                      hintText: 'Filter diff rows...',
+                      size: AppInputSize.small,
+                      customPrefixIcon: const PhosphorIcon(
+                        PhosphorIconsDuotone.magnifyingGlass,
+                        size: 14,
+                        color: AppColors.neutral7,
                       ),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: 'Filter diff rows...',
-                        hintStyle: AppTypography.tagline.copyWith(
-                          color: AppColors.neutral9,
-                        ),
-                        prefixIcon: const Padding(
-                          padding: EdgeInsets.all(6.0),
-                          child: PhosphorIcon(
-                            PhosphorIconsDuotone.magnifyingGlass,
-                            size: 14,
-                            color: AppColors.neutral9,
-                          ),
-                        ),
-                        suffixIcon: _searchQuery.isNotEmpty
-                            ? IconButton(
-                                icon: const PhosphorIcon(
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? InkWell(
+                              onTap: () {
+                                _searchDebounce?.cancel();
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: const Padding(
+                                padding: AppSpacing.paddingXxs,
+                                child: PhosphorIcon(
                                   PhosphorIconsBold.x,
                                   size: 12,
-                                  color: AppColors.neutral10,
+                                  color: AppColors.neutral7,
                                 ),
-                                padding: EdgeInsets.zero,
-                                onPressed: () {
-                                  _searchDebounce?.cancel();
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                              )
-                            : null,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppSpacing.xxs),
-                          borderSide: const BorderSide(
-                            color: AppColors.neutral5,
-                          ),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.xs,
-                          vertical: AppSpacing.xxs,
-                        ),
-                      ),
+                              ),
+                            )
+                          : null,
                       onChanged: _onSearchChanged,
                     ),
                   ),
@@ -315,7 +297,6 @@ class _DiffRowDetailViewState extends State<DiffRowDetailView> {
                 child: Text(
                   'Showing first ${diff.maxCap} differences. Use "Export Diff CSV" to inspect all changes.',
                   style: AppTypography.tagline.copyWith(
-                    fontSize: 10,
                     color: AppColors.neutral10,
                   ),
                 ),
@@ -525,7 +506,6 @@ class _DiffRowDetailViewState extends State<DiffRowDetailView> {
               child: SelectableText(
                 pkLabel,
                 style: AppTypography.caption.copyWith(
-                  fontFamily: 'monospace',
                   color: AppColors.neutral11,
                 ),
               ),
@@ -538,7 +518,6 @@ class _DiffRowDetailViewState extends State<DiffRowDetailView> {
                 child: SelectableText(
                   _formatCellValue(data[colName]),
                   style: AppTypography.caption.copyWith(
-                    fontFamily: 'monospace',
                     fontWeight: isHighlighted
                         ? FontWeight.w600
                         : FontWeight.normal,
@@ -576,7 +555,7 @@ class _DiffRowDetailViewState extends State<DiffRowDetailView> {
   String _formatCellValue(dynamic val) {
     if (val == null) return 'NULL';
     if (val is Uint8List) {
-      return 'BLOB (${ByteFormatter.formatSize(val.length)})';
+      return ByteFormatter.toSqlHex(val, maxBytes: 32);
     }
     return val.toString();
   }
@@ -636,7 +615,6 @@ class _DiffRowDetailViewState extends State<DiffRowDetailView> {
                 child: SelectableText(
                   row.primaryKeyLabel,
                   style: AppTypography.body.copyWith(
-                    fontFamily: 'monospace',
                     fontWeight: FontWeight.w600,
                     color: AppColors.neutral8,
                   ),
@@ -658,7 +636,7 @@ class _DiffRowDetailViewState extends State<DiffRowDetailView> {
                 final rawValStr = e.value == null
                     ? 'NULL'
                     : (e.value is Uint8List
-                          ? ByteFormatter.toHexSnippet(e.value as Uint8List)
+                          ? ByteFormatter.toSqlHex(e.value as Uint8List)
                           : e.value.toString());
                 final valStr = rawValStr.length > 150
                     ? '${rawValStr.substring(0, 150)}...'
@@ -697,7 +675,6 @@ class _DiffRowDetailViewState extends State<DiffRowDetailView> {
                         child: SelectableText(
                           valStr,
                           style: AppTypography.caption.copyWith(
-                            fontFamily: 'monospace',
                             fontWeight: FontWeight.w500,
                             color: rawValStr == 'NULL'
                                 ? AppColors.neutral8

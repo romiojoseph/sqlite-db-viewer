@@ -31,7 +31,7 @@ class OpenFileButton extends StatelessWidget {
     if (isSecondary) {
       return AppButton(
         label: 'Open Database',
-        customIcon: const PhosphorIcon(PhosphorIconsFill.folderOpen, size: 16),
+        customIcon: const PhosphorIcon(PhosphorIconsFill.folderOpen, size: 24),
         variant: AppButtonVariant.outline,
         size: AppButtonSize.medium,
         onPressed: _pickFile,
@@ -40,7 +40,7 @@ class OpenFileButton extends StatelessWidget {
 
     return AppButton(
       label: 'Open Database',
-      customIcon: const PhosphorIcon(PhosphorIconsFill.folderOpen, size: 18),
+      customIcon: const PhosphorIcon(PhosphorIconsFill.folderOpen, size: 24),
       variant: AppButtonVariant.primary,
       size: AppButtonSize.large,
       onPressed: _pickFile,

@@ -49,6 +49,12 @@ class TabItem extends StatelessWidget {
           size: 14,
           color: color,
         );
+      case AppTabType.sqlVisualizer:
+        return PhosphorIcon(
+          PhosphorIconsDuotone.fileCode,
+          size: 14,
+          color: color,
+        );
     }
   }
 
@@ -59,16 +65,11 @@ class TabItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2.0, vertical: 3.0),
       child: Material(
-        color: isSelected
-            ? AppColors.neutral7.withValues(alpha: 0.14)
-            : Colors.transparent,
+        color: isSelected ? AppColors.neutral3 : Colors.transparent,
         shape: ContinuousRectangleBorder(
-          borderRadius: BorderRadius.circular(14.0),
+          borderRadius: BorderRadius.circular(16.0),
           side: isSelected
-              ? BorderSide(
-                  color: AppColors.neutral7.withValues(alpha: 0.35),
-                  width: 1.0,
-                )
+              ? BorderSide(color: AppColors.neutral3, width: 1.0)
               : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
@@ -79,7 +80,7 @@ class TabItem extends StatelessWidget {
           hoverColor: AppColors.neutral3,
           child: Container(
             height: 32,
-            constraints: const BoxConstraints(maxWidth: 220, minWidth: 100),
+            constraints: const BoxConstraints(maxWidth: 220, minWidth: 48),
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.sm,
               vertical: 4.0,
@@ -105,7 +106,10 @@ class TabItem extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  mouseCursor: SystemMouseCursors.click,
+                  customBorder: const ContinuousRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                  ),
                   onTap: onClose,
                   child: Padding(
                     padding: AppSpacing.paddingXxxs,
@@ -113,8 +117,8 @@ class TabItem extends StatelessWidget {
                       PhosphorIconsBold.x,
                       size: 12,
                       color: isSelected
-                          ? AppColors.neutral10
-                          : AppColors.neutral8,
+                          ? AppColors.neutral7
+                          : AppColors.neutral5,
                     ),
                   ),
                 ),

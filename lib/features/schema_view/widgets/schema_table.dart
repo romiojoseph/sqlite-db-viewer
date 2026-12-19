@@ -3,14 +3,12 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_foreign_key.dart';
 import '../../../data/models/db_table.dart';
 import '../../../data/models/db_trigger.dart';
-import '../../../shared/widgets/app_button.dart';
+import '../../../data/models/query_result.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
-import 'column_row.dart';
-import 'foreign_key_badge.dart';
-import 'index_list.dart';
+import '../../data_grid/widgets/paginated_data_grid.dart';
 
 enum TablePropertySection {
   columns,
@@ -101,7 +99,9 @@ class _SchemaTableState extends State<SchemaTable> {
             width: 190,
             decoration: const BoxDecoration(
               color: AppColors.neutral2,
-              border: Border(right: BorderSide(color: AppColors.neutral4)),
+              border: Border(
+                right: BorderSide(color: AppColors.neutral3, width: 2.0),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,7 +114,7 @@ class _SchemaTableState extends State<SchemaTable> {
                   ),
                   decoration: const BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(color: AppColors.neutral4),
+                      bottom: BorderSide(color: AppColors.neutral3, width: 2.0),
                     ),
                   ),
                   child: Row(
@@ -122,8 +122,8 @@ class _SchemaTableState extends State<SchemaTable> {
                       Expanded(
                         child: Text(
                           widget.table.name,
-                          style: AppTypography.caption.copyWith(
-                            fontWeight: FontWeight.w500,
+                          style: AppTypography.body.copyWith(
+                            fontWeight: FontWeight.w600,
                             color: AppColors.neutral8,
                           ),
                           maxLines: 1,
@@ -225,11 +225,14 @@ class _SchemaTableState extends State<SchemaTable> {
       child: Material(
         color: isSelected ? AppColors.neutral3 : Colors.transparent,
         shape: ContinuousRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
+          side: isSelected
+              ? const BorderSide(color: AppColors.neutral0, width: 2)
+              : BorderSide.none,
         ),
         child: InkWell(
           customBorder: const ContinuousRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderRadius: BorderRadius.all(Radius.circular(16)),
           ),
           hoverColor: AppColors.neutral3,
           onTap: () => setState(() => _selectedSection = section),
@@ -243,14 +246,14 @@ class _SchemaTableState extends State<SchemaTable> {
                 if (svgIcon != null)
                   PhosphorIcon(
                     svgIcon,
-                    size: 14,
-                    color: isSelected ? AppColors.neutral8 : AppColors.neutral7,
+                    size: 16,
+                    color: isSelected ? AppColors.info : AppColors.neutral7,
                   )
                 else if (icon != null)
                   Icon(
                     icon,
-                    size: 14,
-                    color: isSelected ? AppColors.neutral8 : AppColors.neutral7,
+                    size: 16,
+                    color: isSelected ? AppColors.info : AppColors.neutral7,
                   ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
@@ -329,150 +332,67 @@ class _SchemaTableState extends State<SchemaTable> {
           col.type.toLowerCase().contains(q);
     }).toList();
 
-    return Column(
-      children: [
-        // Toolbar
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
+    return PaginatedDataGrid(
+      result: QueryResult(
+        columns: const ['Name', 'Type', 'Nullable', 'Default', 'PK'],
+        rows: filtered
+            .map(
+              (col) => <dynamic>[
+                col.name,
+                col.type.isEmpty ? 'ANY' : col.type,
+                col.notNull ? 'NOT NULL' : 'NULL',
+                col.defaultValue,
+                col.isPrimaryKey ? 'PK' : '',
+              ],
+            )
+            .toList(),
+      ),
+      totalRows: filtered.length,
+      trailingHeaderAction: SizedBox(
+        width: 220,
+        child: AppTextField(
+          controller: _columnSearchController,
+          hintText: 'Filter columns...',
+          size: AppInputSize.small,
+          customPrefixIcon: const PhosphorIcon(
+            PhosphorIconsDuotone.magnifyingGlass,
+            size: 14,
+            color: AppColors.neutral7,
           ),
-          decoration: const BoxDecoration(
-            color: AppColors.neutral2,
-            border: Border(bottom: BorderSide(color: AppColors.neutral4)),
-          ),
-          child: Row(
-            children: [
-              Text(
-                'Columns (${widget.table.columns.length})',
-                style: AppTypography.caption.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.neutral8,
-                ),
-              ),
-              const Spacer(),
-              SizedBox(
-                width: 220,
-                child: AppTextField(
-                  controller: _columnSearchController,
-                  hintText: 'Filter columns...',
-                  size: AppInputSize.small,
-                  customPrefixIcon: const PhosphorIcon(
-                    PhosphorIconsDuotone.magnifyingGlass,
-                    size: 14,
-                    color: AppColors.neutral7,
-                  ),
-                  suffixIcon: _columnSearchQuery.isNotEmpty
-                      ? InkWell(
-                          onTap: () {
-                            _columnSearchController.clear();
-                            setState(() => _columnSearchQuery = '');
-                          },
-                          borderRadius: BorderRadius.circular(12),
-                          child: const Padding(
-                            padding: AppSpacing.paddingXxs,
-                            child: PhosphorIcon(
-                              PhosphorIconsBold.x,
-                              size: 12,
-                              color: AppColors.neutral7,
-                            ),
-                          ),
-                        )
-                      : null,
-                  onChanged: (v) => setState(() => _columnSearchQuery = v),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Table Header
-        Container(
-          color: AppColors.neutral3,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs,
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 32,
-                child: Text(
-                  'PK',
-                  style: AppTypography.tagline.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.neutral7,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                flex: 3,
-                child: Text(
-                  'COLUMN NAME',
-                  style: AppTypography.tagline.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.neutral7,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'DATA TYPE',
-                  style: AppTypography.tagline.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.neutral7,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'NULLABILITY',
-                  style: AppTypography.tagline.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.neutral7,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'DEFAULT',
-                  style: AppTypography.tagline.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.neutral7,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Column Rows List
-        Expanded(
-          child: filtered.isEmpty
-              ? Center(
-                  child: Text(
-                    'No matching columns found',
-                    style: AppTypography.caption.copyWith(
+          suffixIcon: _columnSearchQuery.isNotEmpty
+              ? InkWell(
+                  onTap: () {
+                    _columnSearchController.clear();
+                    setState(() => _columnSearchQuery = '');
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: const Padding(
+                    padding: AppSpacing.paddingXxs,
+                    child: PhosphorIcon(
+                      PhosphorIconsBold.x,
+                      size: 12,
                       color: AppColors.neutral7,
-                      fontStyle: FontStyle.italic,
                     ),
                   ),
                 )
-              : ListView.builder(
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    return ColumnRow(
-                      column: filtered[index],
-                      isEven: index.isEven,
-                    );
-                  },
-                ),
+              : null,
+          onChanged: (v) => setState(() => _columnSearchQuery = v),
         ),
-      ],
+      ),
+    );
+  }
+
+  Widget _buildSchemaGrid({
+    required List<String> columns,
+    required List<List<dynamic>> rows,
+    Set<String> linkColumns = const {},
+    void Function(String column, dynamic value)? onLinkTap,
+  }) {
+    return PaginatedDataGrid(
+      result: QueryResult(columns: columns, rows: rows),
+      totalRows: rows.length,
+      linkColumns: linkColumns,
+      onLinkTap: onLinkTap,
     );
   }
 
@@ -480,348 +400,98 @@ class _SchemaTableState extends State<SchemaTable> {
     List<dynamic> primaryKeys,
     List<dynamic> uniqueIndexes,
   ) {
-    return SingleChildScrollView(
-      padding: AppSpacing.paddingLg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Primary Key',
-            style: AppTypography.caption.copyWith(
-              fontWeight: FontWeight.w500,
-              color: AppColors.neutral8,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          if (primaryKeys.isEmpty)
-            Text(
-              'No explicit PRIMARY KEY defined on this table.',
-              style: AppTypography.caption.copyWith(
-                color: AppColors.neutral7,
-                fontStyle: FontStyle.italic,
-              ),
-            )
-          else
-            Container(
-              decoration: ShapeDecoration(
-                color: AppColors.neutral2,
-                shape: ContinuousRectangleBorder(
-                  borderRadius: BorderRadius.circular(20.0),
-                  side: const BorderSide(color: AppColors.neutral4, width: 1.0),
-                ),
-              ),
-              child: Column(
-                children: [
-                  for (final col in primaryKeys)
-                    ListTile(
-                      dense: true,
-                      leading: const PhosphorIcon(
-                        PhosphorIconsDuotone.key,
-                        size: 16,
-                        color: AppColors.neutral8,
-                      ),
-                      title: Text(
-                        col.name,
-                        style: AppTypography.caption.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.neutral8,
-                        ),
-                      ),
-                      subtitle: Text(
-                        'Type: ${col.type.isEmpty ? "TEXT" : col.type}',
-                        style: AppTypography.tagline.copyWith(
-                          color: AppColors.neutral7,
-                        ),
-                      ),
-                      trailing: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.xs,
-                          vertical: AppSpacing.xxxs,
-                        ),
-                        decoration: ShapeDecoration(
-                          color: AppColors.neutral4,
-                          shape: ContinuousRectangleBorder(
-                            borderRadius: BorderRadius.circular(16.0),
-                          ),
-                        ),
-                        child: Text(
-                          'PRIMARY KEY',
-                          style: AppTypography.tagline.copyWith(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.neutral8,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          const SizedBox(height: AppSpacing.xl),
-          Text(
-            'Unique Constraints & Unique Indexes (${uniqueIndexes.length})',
-            style: AppTypography.caption.copyWith(
-              fontWeight: FontWeight.w500,
-              color: AppColors.neutral8,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          if (uniqueIndexes.isEmpty)
-            Text(
-              'No unique constraints or unique indexes found.',
-              style: AppTypography.caption.copyWith(
-                color: AppColors.neutral7,
-                fontStyle: FontStyle.italic,
-              ),
-            )
-          else
-            IndexList(indexes: uniqueIndexes.cast()),
+    final rows = <List<dynamic>>[
+      for (final col in primaryKeys)
+        [
+          'PRIMARY KEY',
+          col.name,
+          col.type.isEmpty ? 'TEXT' : col.type,
+          col.notNull ? 'NOT NULL' : 'NULL',
+          col.defaultValue,
         ],
-      ),
+      for (final idx in uniqueIndexes)
+        ['UNIQUE', idx.name, 'INDEX', 'NOT NULL', idx.sql],
+    ];
+    return _buildSchemaGrid(
+      columns: const ['Constraint', 'Name', 'Type', 'Nullability', 'Details'],
+      rows: rows,
     );
   }
 
   Widget _buildForeignKeysView() {
-    return SingleChildScrollView(
-      padding: AppSpacing.paddingLg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Outbound Foreign Keys (${widget.table.foreignKeys.length})',
-            style: AppTypography.caption.copyWith(
-              fontWeight: FontWeight.w500,
-              color: AppColors.neutral8,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Foreign keys defined on "${widget.table.name}" pointing to parent tables:',
-            style: AppTypography.tagline.copyWith(color: AppColors.neutral7),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (widget.table.foreignKeys.isEmpty)
-            Text(
-              'No outbound foreign key relationships defined on this table.',
-              style: AppTypography.caption.copyWith(
-                color: AppColors.neutral7,
-                fontStyle: FontStyle.italic,
-              ),
-            )
-          else
-            for (final fk in widget.table.foreignKeys)
-              ForeignKeyBadge(foreignKey: fk),
-        ],
-      ),
+    final rows = widget.table.foreignKeys
+        .map(
+          (fk) => <dynamic>[fk.from, fk.table, fk.to, fk.onUpdate, fk.onDelete],
+        )
+        .toList();
+    return _buildSchemaGrid(
+      columns: const [
+        'Column',
+        'References Table',
+        'To Column',
+        'On Update',
+        'On Delete',
+      ],
+      rows: rows,
+      linkColumns: const {'References Table'},
+      onLinkTap: widget.onNavigateToTable != null
+          ? (_, val) => widget.onNavigateToTable!(val.toString())
+          : null,
     );
   }
 
   Widget _buildIndexesView() {
-    return SingleChildScrollView(
-      padding: AppSpacing.paddingLg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Indexes (${widget.table.indexes.length})',
-            style: AppTypography.caption.copyWith(
-              fontWeight: FontWeight.w500,
-              color: AppColors.neutral8,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          IndexList(indexes: widget.table.indexes),
-        ],
-      ),
+    final rows = widget.table.indexes
+        .map(
+          (idx) => <dynamic>[
+            idx.name,
+            idx.unique ? 'UNIQUE' : 'INDEX',
+            idx.columns.join(', '),
+            idx.sql,
+          ],
+        )
+        .toList();
+    return _buildSchemaGrid(
+      columns: const ['Index Name', 'Unique', 'Columns', 'SQL'],
+      rows: rows,
     );
   }
 
   Widget _buildReferencesView(List<InboundReference> inboundRefs) {
-    return SingleChildScrollView(
-      padding: AppSpacing.paddingLg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Inbound References (${inboundRefs.length})',
-            style: AppTypography.caption.copyWith(
-              fontWeight: FontWeight.w500,
-              color: AppColors.neutral8,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Other tables that reference "${widget.table.name}" via foreign keys:',
-            style: AppTypography.tagline.copyWith(color: AppColors.neutral7),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (inboundRefs.isEmpty)
-            Text(
-              'No other tables currently reference "${widget.table.name}".',
-              style: AppTypography.caption.copyWith(
-                color: AppColors.neutral7,
-                fontStyle: FontStyle.italic,
-              ),
-            )
-          else
-            for (final ref in inboundRefs)
-              Container(
-                margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
-                decoration: ShapeDecoration(
-                  color: AppColors.neutral2,
-                  shape: ContinuousRectangleBorder(
-                    borderRadius: BorderRadius.circular(20.0),
-                    side: const BorderSide(
-                      color: AppColors.neutral4,
-                      width: 1.0,
-                    ),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const PhosphorIcon(
-                      PhosphorIconsDuotone.splitHorizontal,
-                      size: 16,
-                      color: AppColors.neutral8,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Text(
-                      '${ref.sourceTable}.${ref.foreignKey.from}',
-                      style: AppTypography.caption.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.neutral8,
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                      child: PhosphorIcon(
-                        PhosphorIconsBold.caretRight,
-                        size: 14,
-                        color: AppColors.neutral7,
-                      ),
-                    ),
-                    Text(
-                      '${widget.table.name}.${ref.foreignKey.to}',
-                      style: AppTypography.caption.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.neutral8,
-                      ),
-                    ),
-                    const Spacer(),
-                    if (widget.onNavigateToTable != null)
-                      AppButton(
-                        label: 'Open ${ref.sourceTable}',
-                        customIcon: const PhosphorIcon(
-                          PhosphorIconsDuotone.arrowSquareOut,
-                          size: 12,
-                        ),
-                        variant: AppButtonVariant.outline,
-                        size: AppButtonSize.small,
-                        onPressed: () =>
-                            widget.onNavigateToTable!(ref.sourceTable),
-                      ),
-                  ],
-                ),
-              ),
-        ],
-      ),
+    final rows = inboundRefs
+        .map(
+          (ref) => <dynamic>[
+            ref.sourceTable,
+            ref.foreignKey.from,
+            ref.foreignKey.to,
+            ref.foreignKey.onUpdate,
+            ref.foreignKey.onDelete,
+          ],
+        )
+        .toList();
+    return _buildSchemaGrid(
+      columns: const [
+        'Source Table',
+        'Source Column',
+        'Target Column',
+        'On Update',
+        'On Delete',
+      ],
+      rows: rows,
+      linkColumns: const {'Source Table'},
+      onLinkTap: widget.onNavigateToTable != null
+          ? (_, val) => widget.onNavigateToTable!(val.toString())
+          : null,
     );
   }
 
   Widget _buildTriggersView(List<DbTrigger> tableTriggers) {
-    return SingleChildScrollView(
-      padding: AppSpacing.paddingLg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Triggers (${tableTriggers.length})',
-            style: AppTypography.caption.copyWith(
-              fontWeight: FontWeight.w500,
-              color: AppColors.neutral8,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Triggers defined to execute on "${widget.table.name}":',
-            style: AppTypography.tagline.copyWith(color: AppColors.neutral7),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (tableTriggers.isEmpty)
-            Text(
-              'No triggers defined for this table.',
-              style: AppTypography.caption.copyWith(
-                color: AppColors.neutral7,
-                fontStyle: FontStyle.italic,
-              ),
-            )
-          else
-            for (final trg in tableTriggers)
-              Container(
-                margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                padding: AppSpacing.paddingMd,
-                decoration: ShapeDecoration(
-                  color: AppColors.neutral2,
-                  shape: ContinuousRectangleBorder(
-                    borderRadius: BorderRadius.circular(20.0),
-                    side: const BorderSide(
-                      color: AppColors.neutral4,
-                      width: 1.0,
-                    ),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const PhosphorIcon(
-                          PhosphorIconsFill.play,
-                          size: 16,
-                          color: AppColors.warning,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(
-                          trg.name,
-                          style: AppTypography.caption.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.neutral8,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (trg.sql != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Container(
-                        width: double.infinity,
-                        padding: AppSpacing.paddingSm,
-                        decoration: ShapeDecoration(
-                          color: AppColors.neutral1,
-                          shape: ContinuousRectangleBorder(
-                            borderRadius: BorderRadius.circular(16.0),
-                            side: const BorderSide(
-                              color: AppColors.neutral4,
-                              width: 1.0,
-                            ),
-                          ),
-                        ),
-                        child: SelectableText(
-                          trg.sql!,
-                          style: AppTypography.body.copyWith(
-                            color: AppColors.neutral8,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-        ],
-      ),
+    final rows = tableTriggers
+        .map((trg) => <dynamic>[trg.name, trg.tableName, trg.sql])
+        .toList();
+    return _buildSchemaGrid(
+      columns: const ['Trigger Name', 'Table', 'SQL'],
+      rows: rows,
     );
   }
 
@@ -862,98 +532,22 @@ class _SchemaTableState extends State<SchemaTable> {
   }
 
   Widget _buildVirtualStatsView(
-    List<InboundReference> inboundRefs,
+    List<dynamic> primaryKeys,
     List<DbTrigger> tableTriggers,
   ) {
     final isVirtual =
         widget.table.sql != null &&
         widget.table.sql!.toUpperCase().contains('VIRTUAL TABLE');
-
-    return SingleChildScrollView(
-      padding: AppSpacing.paddingLg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Table Properties & SQLite Stats',
-            style: AppTypography.caption.copyWith(
-              fontWeight: FontWeight.w600,
-              color: AppColors.neutral8,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: AppSpacing.paddingMd,
-            decoration: ShapeDecoration(
-              color: AppColors.neutral2,
-              shape: ContinuousRectangleBorder(
-                borderRadius: BorderRadius.circular(20.0),
-                side: const BorderSide(color: AppColors.neutral4, width: 1.0),
-              ),
-            ),
-            child: Column(
-              children: [
-                _buildStatRow('Object Name', widget.table.name),
-                const Divider(height: 16, color: AppColors.neutral4),
-                _buildStatRow(
-                  'Object Type',
-                  widget.table.isView
-                      ? 'VIEW'
-                      : (isVirtual ? 'VIRTUAL TABLE' : 'BASE TABLE'),
-                ),
-                const Divider(height: 16, color: AppColors.neutral4),
-                _buildStatRow(
-                  'Row Count',
-                  widget.table.rowCount != null
-                      ? '${widget.table.rowCount} rows'
-                      : 'Unknown',
-                ),
-                const Divider(height: 16, color: AppColors.neutral4),
-                _buildStatRow(
-                  'Columns Count',
-                  '${widget.table.columns.length}',
-                ),
-                const Divider(height: 16, color: AppColors.neutral4),
-                _buildStatRow(
-                  'Indexes Count',
-                  '${widget.table.indexes.length}',
-                ),
-                const Divider(height: 16, color: AppColors.neutral4),
-                _buildStatRow(
-                  'Outbound Foreign Keys',
-                  '${widget.table.foreignKeys.length}',
-                ),
-                const Divider(height: 16, color: AppColors.neutral4),
-                _buildStatRow('Inbound References', '${inboundRefs.length}'),
-                const Divider(height: 16, color: AppColors.neutral4),
-                _buildStatRow('Associated Triggers', '${tableTriggers.length}'),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: AppTypography.caption.copyWith(
-            color: AppColors.neutral7,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        Text(
-          value,
-          style: AppTypography.caption.copyWith(
-            color: AppColors.neutral8,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
+    final rows = <List<dynamic>>[
+      ['Object Type', widget.table.isView ? 'VIEW' : 'TABLE'],
+      ['Virtual Table', isVirtual ? 'Yes (Extension / FTS)' : 'No (Standard)'],
+      ['Approximate Row Count', widget.table.rowCount?.toString() ?? 'Unknown'],
+      ['Total Columns', widget.table.columns.length.toString()],
+      ['Primary Key Columns', primaryKeys.length.toString()],
+      ['Foreign Keys Outgoing', widget.table.foreignKeys.length.toString()],
+      ['Defined Indexes', widget.table.indexes.length.toString()],
+      ['Defined Triggers', tableTriggers.length.toString()],
+    ];
+    return _buildSchemaGrid(columns: const ['Property', 'Value'], rows: rows);
   }
 }

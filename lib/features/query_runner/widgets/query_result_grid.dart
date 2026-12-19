@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide LoadingIndicator;
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/query_result.dart';
 import '../../../data/services/csv_export_service.dart';

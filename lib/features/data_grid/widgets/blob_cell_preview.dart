@@ -16,7 +16,7 @@ class BlobCellPreview extends StatelessWidget {
   void _showBlobDialog(BuildContext context) {
     final isImage = ByteFormatter.isImageBlob(bytes);
     final sizeStr = ByteFormatter.formatSize(bytes.length);
-    final hexFull = ByteFormatter.toHexSnippet(bytes, maxBytes: bytes.length);
+    final hexFull = ByteFormatter.toSqlHex(bytes, maxBytes: bytes.length);
 
     AppDialog.show<void>(
       context,
@@ -27,7 +27,7 @@ class BlobCellPreview extends StatelessWidget {
               : 'BLOB Data ($sizeStr)',
           headerTrailing: CopyButton(
             textToCopy: hexFull,
-            tooltip: 'Copy hex string',
+            tooltip: 'Copy SQL hex literal',
           ),
           maxWidth: 620,
           maxHeight: 560,
@@ -64,7 +64,6 @@ class BlobCellPreview extends StatelessWidget {
                     child: SelectableText(
                       hexFull,
                       style: AppTypography.tagline.copyWith(
-                        fontFamily: 'monospace',
                         color: AppColors.neutral8,
                       ),
                     ),
@@ -79,6 +78,25 @@ class BlobCellPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final isImage = ByteFormatter.isImageBlob(bytes);
     final sizeStr = ByteFormatter.formatSize(bytes.length);
+
+    if (!isImage) {
+      return Tooltip(
+        message: 'BLOB ($sizeStr) - click to view full hex',
+        child: InkWell(
+          onTap: () => _showBlobDialog(context),
+          borderRadius: BorderRadius.circular(4.0),
+          child: Text(
+            ByteFormatter.toSqlHex(bytes, maxBytes: 32),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.caption.copyWith(
+              fontFamily: 'monospace',
+              color: AppColors.neutral8,
+            ),
+          ),
+        ),
+      );
+    }
 
     return InkWell(
       onTap: () => _showBlobDialog(context),
@@ -96,46 +114,30 @@ class BlobCellPreview extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (isImage) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(2.0),
-                child: SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: Image.memory(
-                    bytes,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const PhosphorIcon(
-                      PhosphorIconsDuotone.info,
-                      size: 14,
-                      color: AppColors.typeBlob,
-                    ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2.0),
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: Image.memory(
+                  bytes,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const PhosphorIcon(
+                    PhosphorIconsDuotone.info,
+                    size: 14,
+                    color: AppColors.typeBlob,
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.xxs),
-              Text(
-                '${ByteFormatter.getImageType(bytes)} ($sizeStr)',
-                style: AppTypography.tagline.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.neutral11,
-                ),
+            ),
+            const SizedBox(width: AppSpacing.xxs),
+            Text(
+              '${ByteFormatter.getImageType(bytes)} ($sizeStr)',
+              style: AppTypography.tagline.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.neutral11,
               ),
-            ] else ...[
-              const PhosphorIcon(
-                PhosphorIconsBold.cards,
-                size: 13,
-                color: AppColors.typeBlob,
-              ),
-              const SizedBox(width: AppSpacing.xxs),
-              Text(
-                'BLOB ($sizeStr)',
-                style: AppTypography.tagline.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.typeBlob,
-                ),
-              ),
-            ],
+            ),
           ],
         ),
       ),

@@ -46,7 +46,6 @@ class QueryErrorBanner extends StatelessWidget {
                 SelectableText(
                   error,
                   style: AppTypography.tagline.copyWith(
-                    fontFamily: 'monospace',
                     color: AppColors.neutral12,
                   ),
                 ),

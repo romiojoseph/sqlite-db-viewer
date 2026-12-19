@@ -3,9 +3,12 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 import 'app/app.dart';
+import 'core/utils/launch_file_resolver.dart';
 
-void main() async {
+void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  final initialFilePath = resolveInitialFilePath(args);
 
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
     final window = WindowManager.instance.getCurrent();
@@ -21,5 +24,5 @@ void main() async {
     }
   }
 
-  runApp(const SqliteApp());
+  runApp(SqliteApp(initialFilePath: initialFilePath));
 }

@@ -2,6 +2,36 @@ import '../../../data/models/db_table.dart';
 import '../../../data/services/sqlite_service.dart';
 import '../models/schema_diff_result.dart';
 
+class SchemaDiffRequest {
+  final String dbPathA;
+  final String dbPathB;
+  final List<String>? targetTables;
+
+  const SchemaDiffRequest({
+    required this.dbPathA,
+    required this.dbPathB,
+    this.targetTables,
+  });
+}
+
+/// Runs schema comparison in a background isolate using its own read-only
+/// SQLite connections, closing both handles in a finally block.
+Map<String, SchemaDiffResult> fetchSchemaDiffInIsolate(SchemaDiffRequest req) {
+  final serviceA = SqliteService();
+  final serviceB = SqliteService();
+  try {
+    serviceA.open(req.dbPathA);
+    serviceB.open(req.dbPathB);
+    return SchemaDiffService(
+      serviceA: serviceA,
+      serviceB: serviceB,
+    ).compareSchemas(targetTables: req.targetTables);
+  } finally {
+    serviceA.close();
+    serviceB.close();
+  }
+}
+
 class SchemaDiffService {
   final SqliteService serviceA;
   final SqliteService serviceB;

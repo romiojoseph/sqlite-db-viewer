@@ -16,6 +16,10 @@ class GridRow extends StatefulWidget {
   final Set<String> numericColumns;
   final bool isEven;
   final Color? rowBackgroundColor;
+  final Set<String> linkColumns;
+  final void Function(String column, dynamic value)? onLinkTap;
+  final int? selectedColumnIndex;
+  final ValueChanged<int>? onCellTap;
 
   const GridRow({
     super.key,
@@ -27,6 +31,10 @@ class GridRow extends StatefulWidget {
     required this.numericColumns,
     required this.isEven,
     this.rowBackgroundColor,
+    this.linkColumns = const {},
+    this.onLinkTap,
+    this.selectedColumnIndex,
+    this.onCellTap,
   });
 
   @override
@@ -143,24 +151,55 @@ class _GridRowState extends State<GridRow> {
         ? widget.rowData[colIndex]
         : null;
     final isNum = widget.numericColumns.contains(colName);
+    final isCellSelected = widget.selectedColumnIndex == colIndex;
 
-    return Container(
-      width: colWidth,
-      height: 34,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 2.0,
-      ),
-      decoration: const BoxDecoration(
-        border: Border(
-          right: BorderSide(color: AppColors.neutral3),
-          bottom: BorderSide(color: AppColors.neutral3),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onCellTap != null
+          ? () => widget.onCellTap!(colIndex)
+          : null,
+      child: Container(
+        width: colWidth,
+        height: 34,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: 2.0,
         ),
-      ),
-      child: CellValueRenderer(
-        value: val,
-        columnName: colName,
-        isNumericColumn: isNum,
+        decoration: BoxDecoration(
+          border: isCellSelected
+              ? Border.all(color: AppColors.info, width: 1.5)
+              : const Border(
+                  right: BorderSide(color: AppColors.neutral3),
+                  bottom: BorderSide(color: AppColors.neutral3),
+                ),
+        ),
+        child:
+            (widget.onLinkTap != null &&
+                widget.linkColumns.contains(colName) &&
+                val != null &&
+                val.toString().isNotEmpty)
+            ? Align(
+                alignment: Alignment.centerLeft,
+                child: InkWell(
+                  mouseCursor: SystemMouseCursors.click,
+                  onTap: () => widget.onLinkTap!(colName, val),
+                  child: Text(
+                    val.toString(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.info,
+                      decoration: TextDecoration.underline,
+                      decorationColor: AppColors.info,
+                    ),
+                  ),
+                ),
+              )
+            : CellValueRenderer(
+                value: val,
+                columnName: colName,
+                isNumericColumn: isNum,
+              ),
       ),
     );
   }

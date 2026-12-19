@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/column_filter.dart';
+import '../../../data/services/sqlite_service.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_checkbox.dart';
 import '../../../shared/widgets/app_dialog.dart';
@@ -9,22 +11,32 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_typography.dart';
 
+typedef DistinctValuesPageFetcher =
+    Future<DistinctValuesPage> Function({
+      String? searchQuery,
+      int limit,
+      int offset,
+    });
+
 class ColumnValueFilterDialog extends StatefulWidget {
   final String columnName;
   final List<DistinctColumnValue> distinctValues;
+  final DistinctValuesPageFetcher? onFetchPage;
   final List<String> initialSelectedValues;
 
   const ColumnValueFilterDialog({
     super.key,
     required this.columnName,
-    required this.distinctValues,
+    this.distinctValues = const [],
+    this.onFetchPage,
     this.initialSelectedValues = const [],
   });
 
   static Future<ColumnFilter?> show(
     BuildContext context, {
     required String columnName,
-    required List<DistinctColumnValue> distinctValues,
+    List<DistinctColumnValue> distinctValues = const [],
+    DistinctValuesPageFetcher? onFetchPage,
     List<String> initialSelectedValues = const [],
   }) {
     return AppDialog.show<ColumnFilter>(
@@ -32,6 +44,7 @@ class ColumnValueFilterDialog extends StatefulWidget {
       builder: (ctx) => ColumnValueFilterDialog(
         columnName: columnName,
         distinctValues: distinctValues,
+        onFetchPage: onFetchPage,
         initialSelectedValues: initialSelectedValues,
       ),
     );
@@ -43,34 +56,121 @@ class ColumnValueFilterDialog extends StatefulWidget {
 }
 
 class _ColumnValueFilterDialogState extends State<ColumnValueFilterDialog> {
+  static const int _pageSize = 100;
+
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final Set<String> _selectedValues = {};
+  final List<DistinctColumnValue> _items = [];
   String _searchQuery = '';
+  bool _hasMore = false;
+  bool _isLoading = false;
+  bool _isLoadingMore = false;
+  int _requestId = 0;
+  Timer? _debounceTimer;
 
   @override
   void initState() {
     super.initState();
     _selectedValues.addAll(widget.initialSelectedValues);
-    _searchController.addListener(() {
-      setState(() {
-        _searchQuery = _searchController.text.trim().toLowerCase();
-      });
-    });
+    if (widget.onFetchPage != null) {
+      _loadPage(reset: true);
+    } else {
+      _items.addAll(widget.distinctValues);
+    }
+    _searchController.addListener(_onSearchChanged);
+    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
+  void _onSearchChanged() {
+    final nextQuery = _searchController.text.trim();
+    if (nextQuery == _searchQuery) return;
+    _searchQuery = nextQuery;
+
+    if (widget.onFetchPage == null) {
+      setState(() {});
+      return;
+    }
+
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 180), () {
+      _loadPage(reset: true);
+    });
+  }
+
+  void _onScroll() {
+    if (widget.onFetchPage == null ||
+        !_hasMore ||
+        _isLoading ||
+        _isLoadingMore) {
+      return;
+    }
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 100) {
+      _loadPage(reset: false);
+    }
+  }
+
+  Future<void> _loadPage({required bool reset}) async {
+    final fetcher = widget.onFetchPage;
+    if (fetcher == null) return;
+
+    final reqId = ++_requestId;
+    final offset = reset ? 0 : _items.length;
+
+    setState(() {
+      if (reset) {
+        _isLoading = true;
+      } else {
+        _isLoadingMore = true;
+      }
+    });
+
+    try {
+      final page = await fetcher(
+        searchQuery: _searchQuery.isEmpty ? null : _searchQuery,
+        limit: _pageSize,
+        offset: offset,
+      );
+      if (!mounted || reqId != _requestId) return;
+
+      setState(() {
+        if (reset) {
+          _items.clear();
+        }
+        _items.addAll(page.items);
+        _hasMore = page.hasMore;
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+      if (reset && _scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      }
+    } catch (_) {
+      if (!mounted || reqId != _requestId) return;
+      setState(() {
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    }
+  }
+
   List<DistinctColumnValue> get _filteredValues {
-    if (_searchQuery.isEmpty) return widget.distinctValues;
-    return widget.distinctValues.where((item) {
+    if (widget.onFetchPage != null) return _items;
+    if (_searchQuery.isEmpty) return _items;
+    final lower = _searchQuery.toLowerCase();
+    return _items.where((item) {
       final str = item.isNull ? '(null)' : item.value.toString().toLowerCase();
-      return str.contains(_searchQuery);
+      return str.contains(lower);
     }).toList();
   }
 
@@ -135,9 +235,9 @@ class _ColumnValueFilterDialogState extends State<ColumnValueFilterDialog> {
       children: [
         Text(
           'Choose value(s) to filter by:',
-          style: AppTypography.caption.copyWith(
-            color: AppColors.neutral11,
-            fontWeight: FontWeight.w500,
+          style: AppTypography.label.copyWith(
+            color: AppColors.neutral7,
+            fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -214,17 +314,17 @@ class _ColumnValueFilterDialogState extends State<ColumnValueFilterDialog> {
                       Expanded(
                         child: Text(
                           'Value',
-                          style: AppTypography.tagline.copyWith(
+                          style: AppTypography.caption.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.neutral11,
+                            color: AppColors.neutral8,
                           ),
                         ),
                       ),
                       Text(
                         'Count',
-                        style: AppTypography.tagline.copyWith(
+                        style: AppTypography.caption.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.neutral11,
+                          color: AppColors.neutral8,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
@@ -232,9 +332,19 @@ class _ColumnValueFilterDialogState extends State<ColumnValueFilterDialog> {
                   ),
                 ),
 
+                if (_isLoading && displayedItems.isNotEmpty)
+                  const LinearProgressIndicator(minHeight: 2),
                 // Table Body List
                 Expanded(
-                  child: displayedItems.isEmpty
+                  child: _isLoading && displayedItems.isEmpty
+                      ? const Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : displayedItems.isEmpty
                       ? Center(
                           child: Text(
                             'No matching values',
@@ -246,14 +356,31 @@ class _ColumnValueFilterDialogState extends State<ColumnValueFilterDialog> {
                       : Scrollbar(
                           controller: _scrollController,
                           thumbVisibility: true,
-                          child: ListView.separated(
+                          child: ListView.builder(
                             controller: _scrollController,
-                            itemCount: displayedItems.length,
-                            separatorBuilder: (_, _) => const Divider(
-                              height: 1,
-                              color: AppColors.neutral3,
-                            ),
+                            itemExtent: 32.0,
+                            itemCount:
+                                displayedItems.length + (_hasMore ? 1 : 0),
                             itemBuilder: (context, index) {
+                              if (index >= displayedItems.length) {
+                                return Center(
+                                  child: _isLoadingMore
+                                      ? const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : Text(
+                                          'Type to search more values',
+                                          style: AppTypography.tagline.copyWith(
+                                            color: AppColors.neutral7,
+                                          ),
+                                        ),
+                                );
+                              }
+
                               final item = displayedItems[index];
                               final key = _itemKey(item);
                               final isChecked = _selectedValues.contains(key);
@@ -264,7 +391,6 @@ class _ColumnValueFilterDialogState extends State<ColumnValueFilterDialog> {
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: AppSpacing.sm,
-                                    vertical: AppSpacing.xs - 2,
                                   ),
                                   child: Row(
                                     children: [
@@ -277,53 +403,57 @@ class _ColumnValueFilterDialogState extends State<ColumnValueFilterDialog> {
                                         child: item.isNull
                                             ? Text(
                                                 '(NULL)',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
                                                 style: AppTypography.caption
                                                     .copyWith(
                                                       color: AppColors.neutral9,
                                                       fontStyle:
                                                           FontStyle.italic,
-                                                      fontFamily: 'monospace',
                                                     ),
                                               )
                                             : Text(
-                                                item.value.toString(),
+                                                () {
+                                                  final raw = item.value
+                                                      .toString();
+                                                  return raw.length > 200
+                                                      ? '${raw.substring(0, 200)}...'
+                                                      : raw;
+                                                }(),
                                                 style: AppTypography.caption
                                                     .copyWith(
                                                       color:
-                                                          AppColors.neutral12,
-                                                      fontFamily: 'monospace',
+                                                          AppColors.neutral10,
                                                     ),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                       ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8.0,
-                                          vertical: 2.0,
-                                        ),
-                                        decoration: ShapeDecoration(
-                                          color: AppColors.neutral3,
-                                          shape: ContinuousRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8.0,
+                                      if (item.count > 0)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10.0,
+                                            vertical: 2.0,
+                                          ),
+                                          decoration: ShapeDecoration(
+                                            color: AppColors.neutral2,
+                                            shape: ContinuousRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12.0),
+                                              side: const BorderSide(
+                                                color: AppColors.neutral3,
+                                                width: 1.0,
+                                              ),
                                             ),
-                                            side: const BorderSide(
-                                              color: AppColors.neutral4,
-                                              width: 1.0,
+                                          ),
+                                          child: Text(
+                                            '${item.count}',
+                                            style: AppTypography.label.copyWith(
+                                              color: AppColors.neutral8,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                           ),
                                         ),
-                                        child: Text(
-                                          '${item.count}',
-                                          style: AppTypography.tagline.copyWith(
-                                            color: AppColors.neutral10,
-                                            fontSize: 11,
-                                            fontFamily: 'monospace',
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
                                     ],
                                   ),
                                 ),

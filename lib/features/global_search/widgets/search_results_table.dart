@@ -222,10 +222,7 @@ class _SearchResultRowState extends State<_SearchResultRow> {
     if (matchIndex < 0 || matchIndex + matchLength > text.length) {
       return TextSpan(
         text: text,
-        style: AppTypography.caption.copyWith(
-          fontFamily: 'monospace',
-          color: AppColors.neutral8,
-        ),
+        style: AppTypography.caption.copyWith(color: AppColors.neutral8),
       );
     }
 
@@ -234,16 +231,12 @@ class _SearchResultRowState extends State<_SearchResultRow> {
     final suffix = text.substring(matchIndex + matchLength);
 
     return TextSpan(
-      style: AppTypography.caption.copyWith(
-        fontFamily: 'monospace',
-        color: AppColors.neutral8,
-      ),
+      style: AppTypography.caption.copyWith(color: AppColors.neutral8),
       children: [
         TextSpan(text: prefix),
         TextSpan(
           text: highlight,
           style: AppTypography.caption.copyWith(
-            fontFamily: 'monospace',
             fontWeight: FontWeight.w600,
             color: AppColors.neutral9,
             backgroundColor: AppColors.neutral4,
@@ -370,7 +363,6 @@ class _SearchResultRowState extends State<_SearchResultRow> {
               child: SelectableText(
                 match.rowIdentifier,
                 style: AppTypography.caption.copyWith(
-                  fontFamily: 'monospace',
                   color: AppColors.neutral8,
                 ),
                 maxLines: 1,

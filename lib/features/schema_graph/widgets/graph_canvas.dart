@@ -11,7 +11,7 @@ import 'table_node_box.dart';
 
 class GraphCanvas extends StatefulWidget {
   final SchemaGraphData graphData;
-  final ValueChanged<String> onTableSelected;
+  final ValueChanged<String>? onTableSelected;
   final TransformationController transformationController;
 
   const GraphCanvas({
@@ -257,7 +257,6 @@ class _GraphCanvasState extends State<GraphCanvas> {
                                   '${edge.fromTable}.${edge.fromColumn} -> ${edge.toTable}.${edge.toColumn}',
                                   style: AppTypography.caption.copyWith(
                                     color: AppColors.neutral7,
-                                    fontFamily: 'monospace',
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),

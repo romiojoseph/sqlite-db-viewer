@@ -8,6 +8,66 @@ import '../models/schema_diff_result.dart';
 import '../models/table_diff_result.dart';
 import 'row_hash_service.dart';
 
+class RowDiffBatchRequest {
+  final String dbPathA;
+  final String dbPathB;
+  final List<String> tableNames;
+  final Map<String, SchemaDiffResult> schemaDiffs;
+  final int maxDetailCap;
+  final int maxNoPkRowsCap;
+
+  const RowDiffBatchRequest({
+    required this.dbPathA,
+    required this.dbPathB,
+    required this.tableNames,
+    required this.schemaDiffs,
+    this.maxDetailCap = 500,
+    this.maxNoPkRowsCap = 50000,
+  });
+}
+
+/// Runs row-level diff for [RowDiffBatchRequest.tableNames] in a background
+/// isolate using its own read-only SQLite connections, closing both handles in
+/// a finally block.
+Future<Map<String, TableDiffResult>> fetchRowDiffsInIsolate(
+  RowDiffBatchRequest request,
+) async {
+  final serviceA = SqliteService();
+  final serviceB = SqliteService();
+  try {
+    serviceA.open(request.dbPathA);
+    serviceB.open(request.dbPathB);
+
+    final rowService = RowDiffService(serviceA: serviceA, serviceB: serviceB);
+    final tablesAMap = {for (final t in serviceA.getTables()) t.name: t};
+    final tablesBMap = {for (final t in serviceB.getTables()) t.name: t};
+
+    final results = <String, TableDiffResult>{};
+    for (final tableName in request.tableNames) {
+      final schemaDiff =
+          request.schemaDiffs[tableName] ??
+          SchemaDiffResult(
+            tableName: tableName,
+            existsInA: true,
+            existsInB: true,
+            isIdentical: true,
+          );
+      results[tableName] = await rowService.diffTable(
+        tableName,
+        schemaDiff,
+        tableA: tablesAMap[tableName],
+        tableB: tablesBMap[tableName],
+        maxDetailCap: request.maxDetailCap,
+        maxNoPkRowsCap: request.maxNoPkRowsCap,
+      );
+    }
+    return results;
+  } finally {
+    serviceA.close();
+    serviceB.close();
+  }
+}
+
 class RowDiffService {
   final SqliteService serviceA;
   final SqliteService serviceB;
@@ -372,7 +432,7 @@ class RowDiffService {
   static String _formatVal(dynamic val) {
     if (val == null) return 'NULL';
     if (val is Uint8List) {
-      return ByteFormatter.toHexSnippet(val);
+      return ByteFormatter.toSqlHex(val, maxBytes: val.length);
     }
     return _neutralizeFormula(val.toString());
   }

@@ -8,7 +8,11 @@ class RecentFilesService {
   static Future<List<String>> getRecentFiles() async {
     final prefs = await SharedPreferences.getInstance();
     final list = prefs.getStringList(AppConstants.prefRecentFiles) ?? [];
-    return list.where((path) => File(path).existsSync()).toList();
+    final existing = list.where((path) => File(path).existsSync()).toList();
+    if (existing.length != list.length) {
+      await prefs.setStringList(AppConstants.prefRecentFiles, existing);
+    }
+    return existing;
   }
 
   static Future<void> addRecentFile(String path) async {

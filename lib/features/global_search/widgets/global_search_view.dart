@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide LoadingIndicator;
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_table.dart';
 import '../../../data/services/sqlite_service.dart';
@@ -35,6 +35,7 @@ class _GlobalSearchViewState extends State<GlobalSearchView> {
   SearchResult? _lastResult;
   int _maxMatches = 100;
   bool _caseSensitive = false;
+  int _searchRequestId = 0;
 
   @override
   void initState() {
@@ -52,6 +53,7 @@ class _GlobalSearchViewState extends State<GlobalSearchView> {
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
 
+    final requestId = ++_searchRequestId;
     setState(() {
       _isSearching = true;
     });
@@ -63,7 +65,7 @@ class _GlobalSearchViewState extends State<GlobalSearchView> {
       caseSensitive: _caseSensitive,
     );
 
-    if (!mounted) return;
+    if (!mounted || requestId != _searchRequestId) return;
 
     setState(() {
       _lastResult = result;
@@ -167,7 +169,6 @@ class _GlobalSearchViewState extends State<GlobalSearchView> {
                       Text(
                         'Capped at ${result.maxCap} matches',
                         style: AppTypography.tagline.copyWith(
-                          fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: AppColors.warning,
                         ),

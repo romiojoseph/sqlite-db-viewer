@@ -37,7 +37,7 @@ class PaginationControls extends StatelessWidget {
       ),
       decoration: const BoxDecoration(
         color: AppColors.neutral2,
-        border: Border(top: BorderSide(color: AppColors.neutral4, width: 1)),
+        border: Border(top: BorderSide(color: AppColors.neutral3, width: 2)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

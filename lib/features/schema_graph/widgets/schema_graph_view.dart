@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide LoadingIndicator;
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/models/db_table.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -13,12 +13,12 @@ import 'graph_toolbar.dart';
 
 class SchemaGraphView extends StatefulWidget {
   final List<DbTable> tables;
-  final ValueChanged<String> onTableSelected;
+  final ValueChanged<String>? onTableSelected;
 
   const SchemaGraphView({
     super.key,
     required this.tables,
-    required this.onTableSelected,
+    this.onTableSelected,
   });
 
   @override

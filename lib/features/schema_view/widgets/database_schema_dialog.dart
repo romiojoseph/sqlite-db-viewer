@@ -170,7 +170,6 @@ class _DatabaseSchemaDialogState extends State<DatabaseSchemaDialog> {
                 child: Text(
                   List.generate(lines.length, (i) => '${i + 1}').join('\n'),
                   style: AppTypography.subtitle.copyWith(
-                    fontFamily: 'monospace',
                     color: AppColors.neutral7,
                     height: 1.5,
                   ),
@@ -188,10 +187,7 @@ class _DatabaseSchemaDialogState extends State<DatabaseSchemaDialog> {
                       ],
                     ],
                   ),
-                  style: AppTypography.subtitle.copyWith(
-                    fontFamily: 'monospace',
-                    height: 1.5,
-                  ),
+                  style: AppTypography.subtitle.copyWith(height: 1.5),
                 ),
               ),
             ],

@@ -328,10 +328,7 @@ class _DiffSchemaSideBySideViewState extends State<DiffSchemaSideBySideView> {
         ),
         Text(
           col.type.isEmpty ? 'ANY' : col.type,
-          style: AppTypography.caption.copyWith(
-            fontFamily: 'monospace',
-            color: AppColors.neutral8,
-          ),
+          style: AppTypography.caption.copyWith(color: AppColors.neutral8),
         ),
         if (flags.isNotEmpty) ...[
           const SizedBox(width: AppSpacing.xs),
@@ -371,10 +368,7 @@ class _DiffSchemaSideBySideViewState extends State<DiffSchemaSideBySideView> {
         if (idx.sql != null && idx.sql!.isNotEmpty)
           Text(
             idx.sql!,
-            style: AppTypography.caption.copyWith(
-              fontFamily: 'monospace',
-              color: AppColors.neutral7,
-            ),
+            style: AppTypography.caption.copyWith(color: AppColors.neutral7),
           ),
       ],
     );
@@ -385,10 +379,7 @@ class _DiffSchemaSideBySideViewState extends State<DiffSchemaSideBySideView> {
       padding: const EdgeInsets.only(bottom: 2),
       child: Text(
         '${fk.from} → ${fk.table}.${fk.to} (ON UPDATE ${fk.onUpdate}, ON DELETE ${fk.onDelete})',
-        style: AppTypography.caption.copyWith(
-          fontFamily: 'monospace',
-          color: AppColors.neutral7,
-        ),
+        style: AppTypography.caption.copyWith(color: AppColors.neutral7),
       ),
     );
   }
@@ -435,19 +426,13 @@ class _DiffSchemaSideBySideViewState extends State<DiffSchemaSideBySideView> {
           width: 28,
           child: Text(
             '$lineNumber',
-            style: AppTypography.caption.copyWith(
-              fontFamily: 'monospace',
-              color: AppColors.neutral6,
-            ),
+            style: AppTypography.caption.copyWith(color: AppColors.neutral6),
           ),
         ),
         Expanded(
           child: SelectableText(
             line,
-            style: AppTypography.caption.copyWith(
-              fontFamily: 'monospace',
-              color: AppColors.neutral8,
-            ),
+            style: AppTypography.caption.copyWith(color: AppColors.neutral8),
           ),
         ),
       ],

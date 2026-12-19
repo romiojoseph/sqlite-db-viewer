@@ -32,7 +32,7 @@ class _DragDropZoneState extends State<DragDropZone> {
         duration: AppDurations.fast,
         curve: AppCurves.standard,
         width: double.infinity,
-        constraints: const BoxConstraints(maxWidth: 580),
+        constraints: const BoxConstraints(maxWidth: 720),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.xxl,
           vertical: AppSpacing.xxl,
@@ -88,7 +88,7 @@ class _DragDropZoneState extends State<DragDropZone> {
             ),
             const SizedBox(height: AppSpacing.xxs),
             Text(
-              'Supports .db, .sqlite, .sqlite3, .sql',
+              'Supports .db, .sqlite, .sqlite3, .sql, .csv, .tsv, .parquet',
               style: AppTypography.body.copyWith(color: AppColors.neutral7),
               textAlign: TextAlign.center,
             ),

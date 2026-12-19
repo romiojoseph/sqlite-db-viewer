@@ -10,6 +10,9 @@ class AppConstants {
     's3db',
     'sl3',
     'sql',
+    'csv',
+    'tsv',
+    'parquet',
   ];
   static const int defaultPageSize = 50;
   static const List<int> pageSizeOptions = [25, 50, 100, 250, 500];

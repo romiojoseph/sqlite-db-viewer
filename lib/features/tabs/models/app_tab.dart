@@ -5,6 +5,7 @@ enum AppTabType {
   schemaGraph,
   globalSearch,
   diffChecker,
+  sqlVisualizer,
 }
 
 class AppTab {

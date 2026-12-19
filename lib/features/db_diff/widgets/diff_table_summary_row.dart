@@ -180,7 +180,6 @@ class DiffTableSummaryRow extends StatelessWidget {
           Text(
             label,
             style: AppTypography.tagline.copyWith(
-              fontSize: 10,
               fontWeight: FontWeight.w600,
               color: color,
             ),

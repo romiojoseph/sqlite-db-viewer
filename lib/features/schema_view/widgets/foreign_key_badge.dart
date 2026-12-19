@@ -71,7 +71,6 @@ class ForeignKeyBadge extends StatelessWidget {
               child: Text(
                 'ON DELETE ${foreignKey.onDelete}',
                 style: AppTypography.tagline.copyWith(
-                  fontSize: 10,
                   color: AppColors.neutral8,
                 ),
               ),
@@ -93,7 +92,6 @@ class ForeignKeyBadge extends StatelessWidget {
               child: Text(
                 'ON UPDATE ${foreignKey.onUpdate}',
                 style: AppTypography.tagline.copyWith(
-                  fontSize: 10,
                   color: AppColors.neutral8,
                 ),
               ),

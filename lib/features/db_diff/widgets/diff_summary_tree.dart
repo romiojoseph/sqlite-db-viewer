@@ -177,7 +177,6 @@ class _DiffSummaryTreeState extends State<DiffSummaryTree> {
       child: Text(
         text,
         style: AppTypography.tagline.copyWith(
-          fontSize: 10,
           fontWeight: FontWeight.w600,
           color: color,
         ),

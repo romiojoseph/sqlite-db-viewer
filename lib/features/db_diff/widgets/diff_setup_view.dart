@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart' hide LoadingIndicator;
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../data/services/sql_file_helper.dart';
-import '../../../data/services/sqlite_service.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/error_banner.dart';
 import '../../../shared/widgets/loading_indicator.dart';
@@ -42,11 +42,10 @@ class DiffSetupView extends StatefulWidget {
 }
 
 class _DiffSetupViewState extends State<DiffSetupView> {
-  final SqliteService _serviceA = SqliteService();
-  final SqliteService _serviceB = SqliteService();
-
   String? _dbPathA;
   String? _dbPathB;
+  String? _actualDbPathA;
+  String? _actualDbPathB;
 
   Map<String, SchemaDiffResult> _schemaDiffs = {};
   Set<String> _selectedTables = {};
@@ -78,8 +77,6 @@ class _DiffSetupViewState extends State<DiffSetupView> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleGlobalKeyEvent);
     _comparisonDebounce?.cancel();
-    _serviceA.close();
-    _serviceB.close();
     _cleanupTempDirs();
     super.dispose();
   }
@@ -181,6 +178,8 @@ class _DiffSetupViewState extends State<DiffSetupView> {
     final previousSelectedDetail = _selectedTableDetail;
     _comparisonGeneration++;
     _diffCache.clear();
+    _actualDbPathA = null;
+    _actualDbPathB = null;
 
     setState(() {
       _isLoadingSchemas = true;
@@ -192,8 +191,6 @@ class _DiffSetupViewState extends State<DiffSetupView> {
     await Future.delayed(const Duration(milliseconds: 120));
 
     try {
-      _serviceA.close();
-      _serviceB.close();
       _cleanupTempDirs();
 
       String actualA = pathA;
@@ -210,15 +207,13 @@ class _DiffSetupViewState extends State<DiffSetupView> {
         _tempImportDirB = resB.tempDirPath;
       }
 
-      _serviceA.open(actualA);
-      _serviceB.open(actualB);
+      _actualDbPathA = actualA;
+      _actualDbPathB = actualB;
 
-      final schemaService = SchemaDiffService(
-        serviceA: _serviceA,
-        serviceB: _serviceB,
+      final diffs = await compute(
+        fetchSchemaDiffInIsolate,
+        SchemaDiffRequest(dbPathA: actualA, dbPathB: actualB),
       );
-
-      final diffs = schemaService.compareSchemas();
 
       if (!mounted) return;
 
@@ -261,8 +256,16 @@ class _DiffSetupViewState extends State<DiffSetupView> {
   Future<void> _runComparison() async {
     final pathA = _dbPathA;
     final pathB = _dbPathB;
+    final actualPathA = _actualDbPathA;
+    final actualPathB = _actualDbPathB;
 
-    if (pathA == null || pathB == null || _selectedTables.isEmpty) return;
+    if (pathA == null ||
+        pathB == null ||
+        actualPathA == null ||
+        actualPathB == null ||
+        _selectedTables.isEmpty) {
+      return;
+    }
 
     final generation = ++_comparisonGeneration;
 
@@ -275,21 +278,14 @@ class _DiffSetupViewState extends State<DiffSetupView> {
     await Future.delayed(const Duration(milliseconds: 60));
 
     final stopwatch = Stopwatch()..start();
-    final rowService = RowDiffService(serviceA: _serviceA, serviceB: _serviceB);
-    final tableResults = <String, TableDiffResult>{};
-    // One schema scan per side for the whole comparison, not one per table.
-    final tablesAMap = {for (final t in _serviceA.getTables()) t.name: t};
-    final tablesBMap = {for (final t in _serviceB.getTables()) t.name: t};
-
     try {
-      for (final tableName in _selectedTables) {
-        final cached = _diffCache[tableName];
-        if (cached != null) {
-          tableResults[tableName] = cached;
-          continue;
-        }
+      final tablesToDiff = <String>[];
+      final schemaDiffsToDiff = <String, SchemaDiffResult>{};
 
-        final schemaDiff =
+      for (final tableName in _selectedTables) {
+        if (_diffCache.containsKey(tableName)) continue;
+        tablesToDiff.add(tableName);
+        schemaDiffsToDiff[tableName] =
             _schemaDiffs[tableName] ??
             SchemaDiffResult(
               tableName: tableName,
@@ -297,15 +293,30 @@ class _DiffSetupViewState extends State<DiffSetupView> {
               existsInB: true,
               isIdentical: true,
             );
+      }
 
-        final result = await rowService.diffTable(
-          tableName,
-          schemaDiff,
-          tableA: tablesAMap[tableName],
-          tableB: tablesBMap[tableName],
+      if (tablesToDiff.isNotEmpty) {
+        final computed = await compute(
+          fetchRowDiffsInIsolate,
+          RowDiffBatchRequest(
+            dbPathA: actualPathA,
+            dbPathB: actualPathB,
+            tableNames: tablesToDiff,
+            schemaDiffs: schemaDiffsToDiff,
+          ),
         );
-        _diffCache[tableName] = result;
-        tableResults[tableName] = result;
+        if (!mounted || generation != _comparisonGeneration) return;
+        _diffCache.addAll(computed);
+      } else if (!mounted || generation != _comparisonGeneration) {
+        return;
+      }
+
+      final tableResults = <String, TableDiffResult>{};
+      for (final tableName in _selectedTables) {
+        final result = _diffCache[tableName];
+        if (result != null) {
+          tableResults[tableName] = result;
+        }
       }
 
       stopwatch.stop();
@@ -407,6 +418,15 @@ class _DiffSetupViewState extends State<DiffSetupView> {
         child: Column(
           children: [
             WindowTitleBar(
+              leading: AppButton(
+                customIcon: const PhosphorIcon(
+                  PhosphorIconsBold.caretLeft,
+                  size: 14,
+                ),
+                variant: AppButtonVariant.ghost,
+                size: AppButtonSize.small,
+                onPressed: widget.onClose,
+              ),
               title: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -432,17 +452,6 @@ class _DiffSetupViewState extends State<DiffSetupView> {
                           : null,
                     ),
                   ],
-                  const SizedBox(width: AppSpacing.xxs),
-                  AppButton(
-                    customIcon: const PhosphorIcon(
-                      PhosphorIconsBold.x,
-                      size: 14,
-                    ),
-                    variant: AppButtonVariant.ghost,
-                    size: AppButtonSize.small,
-                    tooltip: 'Close Diff Checker',
-                    onPressed: widget.onClose,
-                  ),
                 ],
               ),
             ),

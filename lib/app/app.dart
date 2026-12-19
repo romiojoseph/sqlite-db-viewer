@@ -8,13 +8,18 @@ import '../core/constants/app_constants.dart';
 import '../data/services/recent_files_service.dart';
 import '../data/services/sql_file_helper.dart';
 import '../data/services/sqlite_service.dart';
+import '../data/services/tabular_file_helper.dart';
 import '../features/db_diff/widgets/diff_setup_view.dart';
+import '../features/schema_graph/services/sql_schema_parser_service.dart';
+import '../features/schema_graph/widgets/sql_visualizer_view.dart';
 import '../theme/app_theme.dart';
 import 'database_view.dart';
 import 'welcome_view.dart';
 
 class SqliteApp extends StatefulWidget {
-  const SqliteApp({super.key});
+  final String? initialFilePath;
+
+  const SqliteApp({super.key, this.initialFilePath});
 
   @override
   State<SqliteApp> createState() => _SqliteAppState();
@@ -27,6 +32,8 @@ class _SqliteAppState extends State<SqliteApp> {
   List<String> _recentFiles = [];
   bool _isDiffCheckerOpen = false;
   String? _diffInitialPathA;
+  bool _isSqlVisualizerOpen = false;
+  SqlSchemaSubmission? _sqlVisualizerSubmission;
 
   final Set<String> _pendingTempDirs = {};
   late final AppLifecycleListener _lifecycleListener;
@@ -42,6 +49,12 @@ class _SqliteAppState extends State<SqliteApp> {
       },
     );
     _loadRecentFiles();
+    if (widget.initialFilePath != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _openDatabase(widget.initialFilePath!);
+      });
+    }
   }
 
   @override
@@ -117,7 +130,12 @@ class _SqliteAppState extends State<SqliteApp> {
       String dbPathToOpen = filePath;
       String displayPath = filePath;
 
-      if (!SqlFileHelper.isBinarySqliteFile(filePath)) {
+      if (TabularFileHelper.isTabularFile(filePath)) {
+        final importResult =
+            await TabularFileHelper.createTempDbFromTabularFile(filePath);
+        dbPathToOpen = importResult.dbPath;
+        _pendingTempDirs.add(importResult.tempDirPath);
+      } else if (!SqlFileHelper.isBinarySqliteFile(filePath)) {
         // Plaintext SQL script: compile into a temporary SQLite database
         final importResult = await SqlFileHelper.createTempDbFromSqlScript(
           filePath,
@@ -167,6 +185,20 @@ class _SqliteAppState extends State<SqliteApp> {
     });
   }
 
+  void _openSqlVisualizer(SqlSchemaSubmission submission) {
+    setState(() {
+      _sqlVisualizerSubmission = submission;
+      _isSqlVisualizerOpen = true;
+    });
+  }
+
+  void _closeSqlVisualizer() {
+    setState(() {
+      _isSqlVisualizerOpen = false;
+      _sqlVisualizerSubmission = null;
+    });
+  }
+
   Future<void> _removeRecentFile(String path) async {
     await RecentFilesService.removeRecentFile(path);
     final updated = await RecentFilesService.getRecentFiles();
@@ -199,7 +231,12 @@ class _SqliteAppState extends State<SqliteApp> {
   Widget build(BuildContext context) {
     Widget homeView;
 
-    if (_isDiffCheckerOpen) {
+    if (_isSqlVisualizerOpen && _sqlVisualizerSubmission != null) {
+      homeView = SqlVisualizerView(
+        submission: _sqlVisualizerSubmission!,
+        onClose: _closeSqlVisualizer,
+      );
+    } else if (_isDiffCheckerOpen) {
       homeView = DiffSetupView(
         onClose: _closeDiffChecker,
         initialDbPathA: _diffInitialPathA,
@@ -220,6 +257,7 @@ class _SqliteAppState extends State<SqliteApp> {
         onClearRecentFiles: _clearRecentFiles,
         onOpenDiffChecker: () => _openDiffChecker(),
         onNewDatabase: _createNewDatabase,
+        onOpenSqlDiagram: _openSqlVisualizer,
       );
     }
 

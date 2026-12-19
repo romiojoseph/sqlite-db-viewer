@@ -84,7 +84,6 @@ class IndexList extends StatelessWidget {
                             child: Text(
                               'UNIQUE',
                               style: AppTypography.tagline.copyWith(
-                                fontSize: 10,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.neutral8,
                               ),

@@ -107,9 +107,9 @@ class _ColumnFilterDialogState extends State<ColumnFilterDialog> {
         children: [
           Text(
             'Condition',
-            style: AppTypography.caption.copyWith(
+            style: AppTypography.label.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.neutral11,
+              color: AppColors.neutral7,
             ),
           ),
           const SizedBox(height: AppSpacing.xxs),
@@ -180,9 +180,9 @@ class _ColumnFilterDialogState extends State<ColumnFilterDialog> {
             const SizedBox(height: AppSpacing.md),
             Text(
               'Value',
-              style: AppTypography.caption.copyWith(
+              style: AppTypography.label.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.neutral11,
+                color: AppColors.neutral7,
               ),
             ),
             const SizedBox(height: AppSpacing.xxs),

@@ -27,6 +27,8 @@ class TableSidebar extends StatefulWidget {
   final ValueChanged<DbTable> onTableSelected;
   final VoidCallback? onImportCsv;
   final VoidCallback? onImportJson;
+  final VoidCallback? onImportTsv;
+  final VoidCallback? onImportParquet;
   final VoidCallback? onOpenCompleteSchema;
   final VoidCallback onCloseDatabase;
   final VoidCallback onNewQueryTab;
@@ -35,6 +37,7 @@ class TableSidebar extends StatefulWidget {
   final VoidCallback onOpenDatabaseInfo;
   final VoidCallback onExportAllZipped;
   final VoidCallback onOpenDiffChecker;
+  final VoidCallback onOpenSqlVisualizer;
 
   const TableSidebar({
     super.key,
@@ -46,6 +49,8 @@ class TableSidebar extends StatefulWidget {
     required this.onTableSelected,
     this.onImportCsv,
     this.onImportJson,
+    this.onImportTsv,
+    this.onImportParquet,
     this.onOpenCompleteSchema,
     required this.onCloseDatabase,
     required this.onNewQueryTab,
@@ -54,6 +59,7 @@ class TableSidebar extends StatefulWidget {
     required this.onOpenDatabaseInfo,
     required this.onExportAllZipped,
     required this.onOpenDiffChecker,
+    required this.onOpenSqlVisualizer,
   });
 
   @override
@@ -119,6 +125,20 @@ class _TableSidebarState extends State<TableSidebar> {
             ),
             onTap: widget.onImportCsv,
           ),
+        if (widget.onImportTsv != null)
+          AppMenuItem<String>(
+            value: 'tsv',
+            label: 'Import TSV File',
+            customIcon: const Padding(
+              padding: EdgeInsets.only(right: AppSpacing.sm),
+              child: PhosphorIcon(
+                PhosphorIconsDuotone.table,
+                size: 16,
+                color: AppColors.neutral8,
+              ),
+            ),
+            onTap: widget.onImportTsv,
+          ),
         if (widget.onImportJson != null)
           AppMenuItem<String>(
             value: 'json',
@@ -132,6 +152,20 @@ class _TableSidebarState extends State<TableSidebar> {
               ),
             ),
             onTap: widget.onImportJson,
+          ),
+        if (widget.onImportParquet != null)
+          AppMenuItem<String>(
+            value: 'parquet',
+            label: 'Import Parquet File',
+            customIcon: const Padding(
+              padding: EdgeInsets.only(right: AppSpacing.sm),
+              child: PhosphorIcon(
+                PhosphorIconsDuotone.file,
+                size: 16,
+                color: AppColors.neutral8,
+              ),
+            ),
+            onTap: widget.onImportParquet,
           ),
       ],
     );
@@ -226,19 +260,12 @@ class _TableSidebarState extends State<TableSidebar> {
           decoration: const BoxDecoration(
             color: AppColors.neutral1,
             border: Border(
-              right: BorderSide(color: AppColors.neutral4, width: 1),
+              right: BorderSide(color: AppColors.neutral3, width: 2),
             ),
           ),
           child: Column(
             children: [
               const SizedBox(height: AppSpacing.xxxs),
-              Text(
-                '1.2.0',
-                style: AppTypography.tagline.copyWith(
-                  color: AppColors.neutral7,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
               // 1. Database Explorer (Active by default)
               _ActivityBarIcon(
                 svgIcon: PhosphorIconsDuotone.database,
@@ -274,6 +301,14 @@ class _TableSidebarState extends State<TableSidebar> {
                 onTap: widget.onOpenDiffChecker,
               ),
               const SizedBox(height: AppSpacing.xxs),
+              // 6. SQL to Diagram
+              _ActivityBarIcon(
+                svgIcon: PhosphorIconsDuotone.fileCode,
+                tooltip: 'SQL to Diagram',
+                isActive: false,
+                onTap: widget.onOpenSqlVisualizer,
+              ),
+              const SizedBox(height: AppSpacing.xxs),
               // 6. New SQL Query
               _ActivityBarIcon(
                 svgIcon: PhosphorIconsDuotone.terminalWindow,
@@ -288,7 +323,7 @@ class _TableSidebarState extends State<TableSidebar> {
                 Builder(
                   builder: (ctx) => _ActivityBarIcon(
                     svgIcon: PhosphorIconsBold.plus,
-                    tooltip: 'Import Table (CSV / JSON)',
+                    tooltip: 'Import Table',
                     isActive: false,
                     onTap: () => _openImportMenu(ctx),
                   ),
@@ -327,7 +362,7 @@ class _TableSidebarState extends State<TableSidebar> {
                 isActive: false,
                 onTap: () {
                   const url =
-                      'https://github.com/romiojoseph/sqlite-db-viewer/';
+                      'https://github.com/romiojoseph/sqlite-db-viewer/releases';
                   if (Platform.isWindows) {
                     Process.run('cmd', ['/c', 'start', '', url]);
                   } else if (Platform.isMacOS) {
@@ -339,7 +374,7 @@ class _TableSidebarState extends State<TableSidebar> {
               ),
               const SizedBox(height: AppSpacing.xxxs),
               Text(
-                '1.2.0',
+                '1.3.0',
                 style: AppTypography.tagline.copyWith(
                   color: AppColors.neutral7,
                 ),
@@ -356,7 +391,7 @@ class _TableSidebarState extends State<TableSidebar> {
             decoration: const BoxDecoration(
               color: AppColors.neutral2,
               border: Border(
-                right: BorderSide(color: AppColors.neutral4, width: 1),
+                right: BorderSide(color: AppColors.neutral3, width: 2),
               ),
             ),
             child: Column(
@@ -398,7 +433,7 @@ class _TableSidebarState extends State<TableSidebar> {
                                     widget.onImportJson != null)
                                 ? Builder(
                                     builder: (ctx) => Tooltip(
-                                      message: 'Import Table (CSV / JSON)',
+                                      message: 'Import Table',
                                       child: InkWell(
                                         onTap: () => _openImportMenu(ctx),
                                         borderRadius: BorderRadius.circular(
@@ -445,7 +480,7 @@ class _TableSidebarState extends State<TableSidebar> {
                                 : const <Widget>[],
                           ),
 
-                          const Divider(height: 1, color: AppColors.neutral4),
+                          const Divider(height: 2, color: AppColors.neutral4),
 
                           // 2. Views Section
                           SidebarAccordionSection(
@@ -472,7 +507,7 @@ class _TableSidebarState extends State<TableSidebar> {
                                 : const <Widget>[],
                           ),
 
-                          const Divider(height: 1, color: AppColors.neutral4),
+                          const Divider(height: 2, color: AppColors.neutral4),
 
                           // 3. Indexes Section
                           SidebarAccordionSection(
@@ -497,7 +532,7 @@ class _TableSidebarState extends State<TableSidebar> {
                                 : const <Widget>[],
                           ),
 
-                          const Divider(height: 1, color: AppColors.neutral4),
+                          const Divider(height: 2, color: AppColors.neutral4),
 
                           // 4. Sequences Section
                           SidebarAccordionSection(
@@ -519,7 +554,7 @@ class _TableSidebarState extends State<TableSidebar> {
                                 : const <Widget>[],
                           ),
 
-                          const Divider(height: 1, color: AppColors.neutral4),
+                          const Divider(height: 2, color: AppColors.neutral4),
 
                           // 5. Table Triggers Section
                           SidebarAccordionSection(
@@ -557,13 +592,6 @@ class _TableSidebarState extends State<TableSidebar> {
                             ),
 
                           const SizedBox(height: AppSpacing.xxxs),
-                          Text(
-                            '1.2.0',
-                            style: AppTypography.tagline.copyWith(
-                              color: AppColors.neutral7,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
                         ],
                       ),
                     ),
@@ -603,8 +631,8 @@ class _ActivityBarIconState extends State<_ActivityBarIcon> {
   Widget build(BuildContext context) {
     final active = widget.isActive;
     final color = active
-        ? AppColors.neutral12
-        : (_isHovered ? AppColors.neutral12 : AppColors.neutral10);
+        ? AppColors.neutral10
+        : (_isHovered ? AppColors.neutral12 : AppColors.neutral7);
 
     final Widget iconWidget = widget.svgIcon != null
         ? PhosphorIcon(widget.svgIcon!, size: 19, color: color)
@@ -624,40 +652,20 @@ class _ActivityBarIconState extends State<_ActivityBarIcon> {
           child: SizedBox(
             width: 48,
             height: 42,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (active)
-                  Positioned(
-                    left: 0,
-                    top: 8,
-                    bottom: 8,
-                    child: Container(
-                      width: 2.5,
-                      decoration: const BoxDecoration(
-                        color: AppColors.neutral12,
-                        borderRadius: BorderRadius.horizontal(
-                          right: Radius.circular(2),
-                        ),
-                      ),
-                    ),
+            child: Center(
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: ShapeDecoration(
+                  color: active
+                      ? AppColors.neutral3
+                      : (_isHovered ? AppColors.neutral4 : Colors.transparent),
+                  shape: ContinuousRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.0),
                   ),
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: ShapeDecoration(
-                    color: active
-                        ? AppColors.neutral4
-                        : (_isHovered
-                              ? AppColors.neutral3
-                              : Colors.transparent),
-                    shape: ContinuousRectangleBorder(
-                      borderRadius: BorderRadius.circular(10.0),
-                    ),
-                  ),
-                  child: Center(child: iconWidget),
                 ),
-              ],
+                child: Center(child: iconWidget),
+              ),
             ),
           ),
         ),

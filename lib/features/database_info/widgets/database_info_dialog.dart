@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide LoadingIndicator;
 import '../../../core/extensions/string_extensions.dart';
 import '../../../data/models/db_table.dart';
 import '../../../data/services/sqlite_service.dart';
@@ -148,9 +148,7 @@ class _DatabaseInfoDialogState extends State<DatabaseInfoDialog> {
               Expanded(
                 child: Text(
                   info.filePath,
-                  style: AppTypography.caption.copyWith(
-                    color: AppColors.neutral8,
-                  ),
+                  style: AppTypography.body.copyWith(color: AppColors.neutral7),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

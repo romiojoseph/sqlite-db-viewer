@@ -112,9 +112,7 @@ class _AppTextFieldState extends State<AppTextField> {
         minHeight = 40.0;
         horizontalPadding = AppSpacing.md;
         baseTextStyle = AppTypography.body;
-        baseHintStyle = AppTypography.body.copyWith(
-          color: AppColors.neutral8,
-        );
+        baseHintStyle = AppTypography.body.copyWith(color: AppColors.neutral8);
         iconSize = 18.0;
         break;
       case AppInputSize.large:

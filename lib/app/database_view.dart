@@ -1,7 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide LoadingIndicator;
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../core/constants/app_constants.dart';
@@ -14,13 +14,18 @@ import '../data/models/query_result.dart';
 import '../data/services/csv_export_service.dart';
 import '../data/services/csv_import_service.dart';
 import '../data/services/json_import_service.dart';
+import '../data/services/sql_file_helper.dart';
 import '../data/services/sqlite_service.dart';
+import '../data/services/tabular_file_helper.dart';
 import '../features/data_grid/widgets/paginated_data_grid.dart';
 import '../features/database_info/widgets/database_info_dialog.dart';
 import '../features/db_diff/widgets/diff_setup_view.dart';
 import '../features/global_search/widgets/global_search_view.dart';
 import '../features/query_runner/widgets/query_result_grid.dart';
+import '../features/schema_graph/services/sql_schema_parser_service.dart';
 import '../features/schema_graph/widgets/schema_graph_view.dart';
+import '../features/schema_graph/widgets/sql_schema_paste_dialog.dart';
+import '../features/schema_graph/widgets/sql_visualizer_view.dart';
 import '../features/schema_view/widgets/database_schema_dialog.dart';
 import '../features/schema_view/widgets/schema_table.dart';
 import '../features/table_explorer/widgets/table_sidebar.dart';
@@ -81,6 +86,8 @@ class _DatabaseViewState extends State<DatabaseView> {
   final Map<String, bool> _queryExecuting = {};
   final Map<String, int> _queryCurrentPage = {};
   final Map<String, int> _queryPageSize = {};
+  final Map<String, SqlSchemaSubmission> _sqlVisualizerSubmissions = {};
+  int _sqlVisualizerCounter = 0;
 
   @override
   void initState() {
@@ -158,6 +165,7 @@ class _DatabaseViewState extends State<DatabaseView> {
       final triggers = widget.sqliteService.getTriggers();
       final sequences = widget.sqliteService.getSequences();
 
+      widget.sqliteService.clearRowCountCache();
       setState(() {
         _tables = tables;
         _triggers = triggers;
@@ -200,7 +208,12 @@ class _DatabaseViewState extends State<DatabaseView> {
       });
     }
 
-    _loadTableData(table.name);
+    final cachedResult = _tableDataCache[table.name];
+    if (cachedResult == null || !cachedResult.isSuccess) {
+      if (_tableLoading[table.name] != true) {
+        _loadTableData(table.name);
+      }
+    }
   }
 
   void _openSchemaTab(String tableName) {
@@ -286,6 +299,25 @@ class _DatabaseViewState extends State<DatabaseView> {
         _selectedTabId = tabId;
       });
     }
+  }
+
+  Future<void> _openSqlVisualizerTab() async {
+    final submission = await SqlSchemaPasteDialog.show(context, initialSql: '');
+    if (submission == null || !mounted) return;
+
+    final tabNumber = ++_sqlVisualizerCounter;
+    final tabId = 'sql_visualizer_$tabNumber';
+    final title = tabNumber == 1
+        ? 'SQL to Diagram'
+        : 'SQL to Diagram $tabNumber';
+    _sqlVisualizerSubmissions[tabId] = submission;
+
+    setState(() {
+      _tabs.add(
+        AppTab(id: tabId, title: title, type: AppTabType.sqlVisualizer),
+      );
+      _selectedTabId = tabId;
+    });
   }
 
   void _showDatabaseInfoDialog() {
@@ -374,6 +406,8 @@ class _DatabaseViewState extends State<DatabaseView> {
       _queryExecuting.remove(tab.id);
       _queryCurrentPage.remove(tab.id);
       _queryPageSize.remove(tab.id);
+    } else if (tab.type == AppTabType.sqlVisualizer) {
+      _sqlVisualizerSubmissions.remove(tab.id);
     }
 
     setState(() {
@@ -661,6 +695,106 @@ class _DatabaseViewState extends State<DatabaseView> {
     }
   }
 
+  Future<void> _handleImportTabular({
+    required String label,
+    required List<String> allowedExtensions,
+  }) async {
+    try {
+      final result = await FilePickerPlatform.instance.pickFiles(
+        dialogTitle: 'Select $label File to Import as Table',
+        type: FileType.custom,
+        allowedExtensions: allowedExtensions,
+      );
+
+      if (result.isEmpty) return;
+
+      final validPaths = result
+          .map((f) => f.path)
+          .where((p) => p != null && p.isNotEmpty)
+          .cast<String>()
+          .toList();
+
+      if (validPaths.isEmpty) return;
+      if (!mounted) return;
+
+      final confirmed = await AppDialog.show<bool>(
+        context,
+        builder: (ctx) => AppDialog(
+          title: 'Confirm Database Modification',
+          maxWidth: 500,
+          maxHeight: 260,
+          contentPadding: const EdgeInsets.all(AppSpacing.md),
+          footerActions: [
+            AppButton(
+              label: 'Cancel',
+              variant: AppButtonVariant.ghost,
+              size: AppButtonSize.small,
+              onPressed: () => Navigator.of(ctx).pop(false),
+            ),
+            AppButton(
+              label: 'Proceed with Import',
+              variant: AppButtonVariant.primary,
+              size: AppButtonSize.small,
+              onPressed: () => Navigator.of(ctx).pop(true),
+            ),
+          ],
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Text(
+              'Importing $label will write changes directly to the database file on disk:\n\n${widget.dbPath}\n\nDo you want to proceed?',
+              style: AppTypography.body.copyWith(color: AppColors.neutral10),
+            ),
+          ),
+        ),
+      );
+
+      if (confirmed != true) return;
+
+      setState(() {
+        _isLoadingTables = true;
+      });
+
+      final importedSummaries = <String>[];
+      for (final filePath in validPaths) {
+        final importRes = await TabularFileHelper.importTabularFile(
+          dbPath: widget.dbPath,
+          filePath: filePath,
+        );
+        importedSummaries.add(
+          "'${importRes.tableName}' (${importRes.rowsImported} rows)",
+        );
+      }
+
+      await _refreshDatabase();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Successfully imported: ${importedSummaries.join(', ')}',
+              style: AppTypography.caption.copyWith(color: AppColors.neutral12),
+            ),
+            backgroundColor: AppColors.neutral3,
+            duration: const Duration(seconds: 4),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingTables = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$label Import failed: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _handleImportJson() async {
     try {
       final result = await FilePickerPlatform.instance.pickFiles(
@@ -777,8 +911,8 @@ class _DatabaseViewState extends State<DatabaseView> {
                   Text(
                     (widget.displayFilePath ?? widget.dbPath).fileNameFromPath,
                     style: AppTypography.body.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.neutral10,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.neutral8.withValues(alpha: 0.9),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.lg),
@@ -828,8 +962,36 @@ class _DatabaseViewState extends State<DatabaseView> {
                           sequences: _sequences,
                           selectedTableName: active?.tableName,
                           onTableSelected: _openTableTab,
-                          onImportCsv: _handleImportCsv,
-                          onImportJson: _handleImportJson,
+                          onImportCsv:
+                              SqlFileHelper.isBinarySqliteFile(
+                                widget.displayFilePath ?? widget.dbPath,
+                              )
+                              ? _handleImportCsv
+                              : null,
+                          onImportJson:
+                              SqlFileHelper.isBinarySqliteFile(
+                                widget.displayFilePath ?? widget.dbPath,
+                              )
+                              ? _handleImportJson
+                              : null,
+                          onImportTsv:
+                              SqlFileHelper.isBinarySqliteFile(
+                                widget.displayFilePath ?? widget.dbPath,
+                              )
+                              ? () => _handleImportTabular(
+                                  label: 'TSV',
+                                  allowedExtensions: ['tsv'],
+                                )
+                              : null,
+                          onImportParquet:
+                              SqlFileHelper.isBinarySqliteFile(
+                                widget.displayFilePath ?? widget.dbPath,
+                              )
+                              ? () => _handleImportTabular(
+                                  label: 'Parquet',
+                                  allowedExtensions: ['parquet'],
+                                )
+                              : null,
                           onOpenCompleteSchema: _showCompleteSchemaDialog,
                           onCloseDatabase: widget.onCloseDatabase,
                           onNewQueryTab: () => _addNewQueryTab(),
@@ -838,6 +1000,7 @@ class _DatabaseViewState extends State<DatabaseView> {
                           onOpenDatabaseInfo: _showDatabaseInfoDialog,
                           onExportAllZipped: _handleExportAllTablesZipped,
                           onOpenDiffChecker: _openDiffCheckerTab,
+                          onOpenSqlVisualizer: _openSqlVisualizerTab,
                         ),
                         Expanded(
                           child: Column(
@@ -869,8 +1032,7 @@ class _DatabaseViewState extends State<DatabaseView> {
       return const EmptyState(
         svgIcon: PhosphorIconsBold.cards,
         title: 'No Tabs Open',
-        subtitle:
-            'Select a table from the sidebar or click "New SQL Query" to start.',
+        subtitle: 'Select a table from the sidebar or click "New SQL Query"',
       );
     }
 
@@ -907,6 +1069,27 @@ class _DatabaseViewState extends State<DatabaseView> {
           onClose: () => _closeTab(active),
           initialDbPathA: widget.dbPath,
           isEmbedded: true,
+        );
+      case AppTabType.sqlVisualizer:
+        final submission = _sqlVisualizerSubmissions[active.id];
+        if (submission == null) {
+          return const EmptyState(
+            svgIcon: PhosphorIconsDuotone.fileCode,
+            title: 'No SQL Diagram',
+            subtitle: 'Open SQL to Diagram from the activity bar to paste SQL.',
+          );
+        }
+        return SqlVisualizerView(
+          key: ValueKey(active.id),
+          submission: submission,
+          embedded: true,
+          onClose: () => _closeTab(active),
+          onSubmissionChanged: (updated) {
+            if (!mounted) return;
+            setState(() {
+              _sqlVisualizerSubmissions[active.id] = updated;
+            });
+          },
         );
     }
   }
@@ -1010,24 +1193,36 @@ class _DatabaseViewState extends State<DatabaseView> {
       onClearSort: () => _handleTableClearSort(tableName),
       onFiltersChanged: (newFilters) =>
           _handleTableFiltersChanged(tableName, newFilters),
-      onFetchDistinctValues: (col) {
-        final rowCount = _findTable(tableName)?.rowCount ?? 0;
-        // For small tables the shared handle is cheaper than spawning an
-        // isolate; for large tables GROUP BY must run off the UI thread.
-        if (rowCount <= 5000) {
-          return Future.value(
-            widget.sqliteService.getDistinctColumnValues(tableName, col),
-          );
-        }
-        return compute(
-          fetchDistinctValuesInIsolate,
-          DistinctValuesFetchRequest(
-            filePath: widget.dbPath,
-            tableName: tableName,
-            columnName: col,
-          ),
-        );
-      },
+      onFetchDistinctValues:
+          (col, {String? searchQuery, int limit = 100, int offset = 0}) {
+            final rowCount = _findTable(tableName)?.rowCount;
+            // For small tables the shared handle is cheaper than spawning an
+            // isolate; for large tables or views GROUP BY must run off the UI thread.
+            if (rowCount != null && rowCount <= 5000) {
+              return Future.value(
+                widget.sqliteService.getDistinctColumnValues(
+                  tableName,
+                  col,
+                  searchQuery: searchQuery,
+                  limit: limit,
+                  offset: offset,
+                  knownTotalRows: rowCount,
+                ),
+              );
+            }
+            return compute(
+              fetchDistinctValuesInIsolate,
+              DistinctValuesFetchRequest(
+                filePath: widget.dbPath,
+                tableName: tableName,
+                columnName: col,
+                searchQuery: searchQuery,
+                limit: limit,
+                offset: offset,
+                knownTotalRows: rowCount,
+              ),
+            );
+          },
       exportDefaultName: '$tableName.csv',
       onExportCsv: () => _handleExportTableCsv(tableName),
       trailingHeaderAction: Row(

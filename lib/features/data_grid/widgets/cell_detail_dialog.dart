@@ -129,7 +129,6 @@ class _CellDetailDialogState extends State<CellDetailDialog> {
                 );
               },
               style: AppTypography.body.copyWith(
-                fontFamily: 'monospace',
                 color: AppColors.neutral8,
                 height: 1.45,
               ),

@@ -67,7 +67,7 @@ class _QueryInputBoxState extends State<QueryInputBox> {
         decoration: const BoxDecoration(
           color: AppColors.neutral2,
           border: Border(
-            bottom: BorderSide(color: AppColors.neutral4, width: 1.0),
+            bottom: BorderSide(color: AppColors.neutral3, width: 2.0),
           ),
         ),
         padding: const EdgeInsets.all(AppSpacing.sm),
@@ -130,23 +130,17 @@ class _QueryInputBoxState extends State<QueryInputBox> {
             AppTextField(
               controller: widget.controller,
               focusNode: _focusNode,
-              maxLines: 5,
+              maxLines: 8,
               minLines: 3,
-              size: AppInputSize.medium,
+              size: AppInputSize.large,
               hintText:
                   '-- Enter SELECT query (e.g. SELECT * FROM sqlite_master;)...',
-              style: AppTypography.caption.copyWith(
-                fontFamily: 'monospace',
-                fontSize: 13,
-                height: 1.45,
-              ),
+              style: AppTypography.caption.copyWith(height: 1.6),
               hintStyle: AppTypography.caption.copyWith(
-                fontFamily: 'monospace',
-                fontSize: 13,
                 color: hasValidationError
                     ? AppColors.error.withValues(alpha: 0.7)
                     : AppColors.neutral7,
-                height: 1.45,
+                height: 1.6,
               ),
               errorText: hasValidationError ? '' : null,
               onChanged: (_) => setState(() {}),

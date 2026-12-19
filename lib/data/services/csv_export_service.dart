@@ -230,7 +230,7 @@ class CsvExportService {
       final key = columns[i];
       final val = i < row.length ? row[i] : null;
       if (val is Uint8List) {
-        map[key] = ByteFormatter.toHexSnippet(val);
+        map[key] = ByteFormatter.toSqlHex(val, maxBytes: val.length);
       } else {
         map[key] = val;
       }
@@ -334,7 +334,9 @@ class CsvExportService {
   static String formatCellForCsv(dynamic value) {
     if (value == null) return '';
     if (value is Uint8List) {
-      return escapeCsvCell(ByteFormatter.toHexSnippet(value));
+      return escapeCsvCell(
+        ByteFormatter.toSqlHex(value, maxBytes: value.length),
+      );
     }
     return escapeCsvCell(neutralizeSpreadsheetFormula(value.toString()));
   }
@@ -342,7 +344,7 @@ class CsvExportService {
   static String formatCellForTsv(dynamic value) {
     if (value == null) return '';
     if (value is Uint8List) {
-      return ByteFormatter.toHexSnippet(value);
+      return ByteFormatter.toSqlHex(value, maxBytes: value.length);
     }
     final str = neutralizeSpreadsheetFormula(value.toString());
     return str.replaceAll('\t', ' ').replaceAll('\n', ' ');

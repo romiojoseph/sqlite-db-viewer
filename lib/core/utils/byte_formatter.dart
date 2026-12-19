@@ -18,14 +18,29 @@ class ByteFormatter {
     }
   }
 
+  /// Formats [bytes] as a SQL hex literal such as `x'0AFF'`.
+  ///
+  /// At most [maxBytes] bytes are included. When the value is longer, the
+  /// `...` marker is appended *outside* the quotes so the quoted part itself
+  /// stays a valid SQL literal (the result as a whole is a preview, not a
+  /// standalone valid statement).
+  static String toSqlHex(Uint8List bytes, {int maxBytes = 16}) {
+    final length = bytes.length < maxBytes ? bytes.length : maxBytes;
+    final literal = "x'${_hexDigits(bytes, length)}'";
+    return bytes.length > maxBytes ? '$literal...' : literal;
+  }
+
+  /// Formats [bytes] as a compact `0x...` hex snippet for display.
   static String toHexSnippet(Uint8List bytes, {int maxBytes = 16}) {
     final length = bytes.length < maxBytes ? bytes.length : maxBytes;
-    final buffer = StringBuffer('0x');
+    final digits = _hexDigits(bytes, length);
+    return bytes.length > maxBytes ? '0x$digits...' : '0x$digits';
+  }
+
+  static String _hexDigits(Uint8List bytes, int length) {
+    final buffer = StringBuffer();
     for (var i = 0; i < length; i++) {
       buffer.write(bytes[i].toRadixString(16).padLeft(2, '0').toUpperCase());
-    }
-    if (bytes.length > maxBytes) {
-      buffer.write('...');
     }
     return buffer.toString();
   }

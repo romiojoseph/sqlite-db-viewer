@@ -2,6 +2,7 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include "file_associations.h"
 #include "flutter_window.h"
 #include "utils.h"
 
@@ -18,6 +19,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
   flutter::DartProject project(L"data");
+
+  // Release builds register per-user file associations on first launch so
+  // installing/building and opening the app once is enough for Explorer
+  // double-click / Open with integration. Debug builds leave the registry
+  // untouched so the local development executable is not registered.
+#if defined(NDEBUG) && !defined(_DEBUG)
+  RegisterFileAssociationsIfNeeded();
+#endif
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();

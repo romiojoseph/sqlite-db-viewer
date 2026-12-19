@@ -49,3 +49,4 @@ windows/flutter/ephemeral/
 /android/app/profile
 /android/app/release
 
+*.zip
